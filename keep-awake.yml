@@ -1,0 +1,17 @@
+# Keeps the free Supabase project awake (free projects pause after a week with no activity).
+# Put this file in the GitHub repo at:  .github/workflows/keep-awake.yml
+name: Keep portal awake
+on:
+  schedule:
+    - cron: "0 7 */2 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the database
+        run: |
+          curl -s -X POST "https://zetrrqtbwgqnbhgcgrox.supabase.co/rest/v1/rpc/mii_ping" \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpldHJycXRid2dxbmJoZ2Nncm94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MzU1NTAsImV4cCI6MjExMzQxMTU1MH0.R6lFbkI0dw6wCER_I94jtgRN9MXkpwtgA7zaHiAsYgo" \
+            -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpldHJycXRid2dxbmJoZ2Nncm94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MzU1NTAsImV4cCI6MjExMzQxMTU1MH0.R6lFbkI0dw6wCER_I94jtgRN9MXkpwtgA7zaHiAsYgo" \
+            -H "Content-Type: application/json" -d '{}'

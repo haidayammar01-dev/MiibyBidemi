@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111014">
+<title>Mii Atelier Portal</title>
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --lilac:#B9BAF9; --lilac-2:#DCDCFC; --soft:#ECECFD; --ground:#F6F6FE; --ink:#111014; --ink-2:#1C1B24; --ink-3:#2A2940;
+  --muted:#5A5972; --deep:#3F3E9A; --line:#E2E2F6; --card:#FFFFFF;
+  --ok:#1F7A4D; --ok-bg:#E2F4EA; --warn:#8A5A00; --warn-bg:#FCF0D6; --bad:#9B1C1C; --bad-bg:#FBE3E3;
+  --display:'Cormorant Garamond', Georgia, serif; --body:'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--deep)}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;line-height:1.05;text-wrap:balance}
+img{max-width:100%}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+
+/* ---------- shell ---------- */
+.app{display:flex;min-height:100vh}
+nav.side{width:250px;flex-shrink:0;background:var(--ink);color:#F6F6FE;padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:12px;align-items:center;padding:0 4px}
+.brand img{width:44px;height:44px;border-radius:50%;background:var(--lilac)}
+.brand b{font-family:var(--display);font-size:21px;font-weight:600;display:block;line-height:1}
+.brand small{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--lilac)}
+.me{background:var(--ink-2);border:1px solid #2E2D3A;border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.me b{display:block;font-size:14px}.me span{font-size:11px;color:#A9A9C9;text-transform:capitalize}
+.me button{background:none;border:1px solid #3C3B55;color:#D4D4F2;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700}
+.menu{display:flex;flex-direction:column;gap:2px}
+.menu button{background:none;border:0;color:#E4E4FB;text-align:left;padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:14px;min-height:42px}
+.menu button:hover{background:var(--ink-2)}
+.menu button.on{background:var(--lilac);color:var(--ink);font-weight:700}
+.menu .count{font-size:11px;background:#3C3B55;color:#fff;border-radius:999px;padding:1px 8px;font-weight:700}
+.menu button.on .count{background:var(--ink)}
+.tgcard{margin-top:auto;background:var(--ink-2);border:1px solid #2E2D3A;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:#D4D4F2}
+.tgcard b{color:#fff;font-size:13px}
+.tgcard .btn{width:100%;justify-content:center}
+main{flex:1;min-width:0;padding:26px clamp(16px,3vw,36px) 80px}
+.topbar{display:none}
+.scrim{display:none}
+
+@media (max-width:900px){
+  .app{display:block}
+  .topbar{display:flex;position:sticky;top:0;z-index:30;background:var(--ink);color:#fff;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-left)) 10px max(14px,env(safe-area-inset-right));padding-top:max(10px,env(safe-area-inset-top))}
+  .topbar img{width:34px;height:34px;border-radius:50%;background:var(--lilac)}
+  .topbar b{font-family:var(--display);font-size:19px;flex:1}
+  .topbar button{background:var(--ink-3);border:0;color:#fff;border-radius:10px;min-width:44px;min-height:40px;font-weight:700}
+  nav.side{position:fixed;left:0;top:0;bottom:0;z-index:50;transform:translateX(-105%);transition:transform .25s ease;width:min(290px,86vw);height:100%}
+  nav.side.open{transform:none}
+  .scrim.open{display:block;position:fixed;inset:0;background:rgba(17,16,20,.45);z-index:45}
+  main{padding:18px 14px 90px}
+}
+
+/* ---------- page parts ---------- */
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--deep);font-weight:800}
+.top h1{font-size:clamp(30px,4vw,40px);margin-top:4px}
+.btn{border:0;border-radius:999px;min-height:40px;padding:0 18px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-decoration:none}
+.btn.dark{background:var(--ink);color:#F6F6FE}
+.btn.lil{background:var(--lilac);color:var(--ink)}
+.btn.line{background:#fff;border:1px solid var(--ink);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--deep);padding:0 8px}
+.btn.danger{background:#fff;border:1px solid var(--bad);color:var(--bad)}
+.btn.sm{min-height:32px;padding:0 12px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.card.dark{background:var(--ink);color:#F6F6FE;border-color:var(--ink)}
+.card.soft{background:var(--soft);border-color:var(--soft)}
+.card h2{font-size:24px;margin-bottom:12px}
+.card h3{font-size:19px;margin-bottom:8px}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi b{display:block;font-family:var(--display);font-size:34px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi i{font-style:normal;font-size:12px;color:var(--deep);font-weight:700}
+.kpi.alert b{color:var(--bad)}
+.muted{color:var(--muted);font-size:12px}
+.small{font-size:12px}
+.tbl{overflow-x:auto;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);font-weight:800;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid #EFEFF9;vertical-align:top}
+tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#FAFAFF}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.p-ok{background:var(--ok-bg);color:var(--ok)}.p-warn{background:var(--warn-bg);color:var(--warn)}.p-bad{background:var(--bad-bg);color:var(--bad)}
+.p-lil{background:var(--soft);color:var(--deep)}.p-ink{background:var(--ink);color:#fff}.p-prio{background:var(--ink);color:var(--lilac)}
+.more{display:flex;justify-content:center;padding-top:12px}
+.empty{padding:26px 10px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filters input,.filters select{min-height:40px;width:auto;flex:1 1 160px;max-width:280px}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 14px;font-weight:700;font-size:12px}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0}
+.row>.field{flex:1 1 180px}
+.field>label,.lbl{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:800}
+input[type=text],input[type=password],input[type=date],input[type=time],input[type=number],input[type=tel],input[type=search],select,textarea{border:1px solid #D6D6EE;border-radius:10px;padding:9px 12px;background:#fff;min-height:42px;width:100%}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--lilac);outline-offset:0;border-color:var(--deep)}
+.hint{font-size:12px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--ground);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;user-select:none}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.static{cursor:default}
+.drop{border:1.5px dashed #9C9DEB;border-radius:14px;background:var(--soft);min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--deep);font-weight:700;position:relative;overflow:hidden;cursor:pointer;text-align:center;padding:10px}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;min-height:40px}
+.sw{width:44px;height:24px;border-radius:999px;background:#D6D6EE;position:relative;transition:.2s;flex-shrink:0}
+.sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.toggle.on .sw{background:var(--ink)}.toggle.on .sw::after{left:23px;background:var(--lilac)}
+.meas{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.meas div{background:var(--ground);border-radius:10px;padding:8px 10px}
+.meas span{font-size:10px;color:var(--muted);display:block;text-transform:uppercase;letter-spacing:.5px}
+.meas b{font-size:16px}
+.meas input{border:0;background:transparent;padding:2px 0;min-height:28px;font-weight:700;font-size:16px}
+.loyal{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.stamp{width:26px;height:26px;border-radius:50%;border:2px solid var(--lilac);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.stamp.on{background:var(--ink);border-color:var(--ink);color:var(--lilac)}
+.stamp.free{width:auto;padding:0 10px;border-radius:999px;white-space:nowrap}
+.stamp.free.on{background:var(--lilac);color:var(--ink);border-color:var(--ink)}
+.banner{border-radius:12px;padding:10px 14px;font-weight:700;font-size:13px;background:var(--lilac)}
+.results{border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:6px;max-height:260px;overflow:auto}
+.results button{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid #EFEFF9;background:#fff;padding:10px 12px}
+.results button:hover{background:var(--ground)}
+
+/* jobs (staff) */
+.jobs{display:flex;flex-direction:column;gap:14px}
+.job{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr);gap:16px}
+.job .pic{width:110px;height:140px;border-radius:12px;object-fit:cover;background:var(--soft);cursor:zoom-in}
+.job h3{font-family:var(--body);font-size:16px;font-weight:800;margin:0}
+.amend{background:#FFF7E6;border:1px solid #F1D79B;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.amend.none{background:var(--ground);border-color:var(--line);color:var(--muted)}
+.amend .it{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+@media (max-width:760px){.job{grid-template-columns:90px minmax(0,1fr)}.job .pic{width:90px;height:116px}.job>.side2{grid-column:1/-1}}
+
+/* stage board */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--soft);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.col h4{margin:2px 4px 4px;font-size:12px;letter-spacing:.5px;text-transform:uppercase;display:flex;justify-content:space-between}
+.mini{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;text-align:left}
+
+/* photos */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.gallery figure{margin:0;position:relative}
+.gallery img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--soft);cursor:zoom-in;display:block}
+.gallery figcaption{font-size:11px;color:var(--muted);margin-top:3px}
+.lib{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+
+/* modal + toast */
+.modal-bg{position:fixed;inset:0;background:rgba(17,16,20,.5);display:flex;align-items:flex-start;justify-content:center;z-index:70;overflow-y:auto;padding:4vh 12px}
+.modal{background:#fff;border-radius:20px;padding:22px;width:min(560px,100%);position:relative}
+.modal.wide{width:min(980px,100%)}
+.modal h2{font-size:28px;margin-bottom:4px;padding-right:40px}
+.modal .x{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;border:0;background:var(--ground);font-size:20px;line-height:1}
+.modal section{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.zoom{max-height:85vh;border-radius:14px;display:block;margin:0 auto}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:90;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}
+.toast.show{opacity:1}.toast.err{background:var(--bad)}
+.loading{padding:60px 0;text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--lilac-2);border-top-color:var(--ink);border-radius:50%;animation:sp 0.8s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:8px;background:var(--soft);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:#7C7DE8;border-radius:999px}
+.progress{display:flex;gap:4px;margin:8px 0}.progress i{flex:1;height:6px;border-radius:999px;background:var(--line)}.progress i.on{background:var(--ink)}.progress i.now{background:#7C7DE8}
+
+/* login & public pages */
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink);padding:20px}
+.gate .box{background:var(--ground);border-radius:24px;padding:32px 26px;width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
+.gate .logo{width:96px;height:96px;border-radius:50%;margin:0 auto;background:var(--lilac)}
+.gate h1{font-size:36px;text-align:center}
+.gate .eyebrow{text-align:center}
+.err{color:var(--bad);font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="root"><div class="gate"><div class="loading" style="color:#D4D4F2"><div class="spin"></div>Loading…</div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   SETTINGS — fill these in once (see the setup guide)
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: 'https://zetrrqtbwgqnbhgcgrox.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpldHJycXRid2dxbmJoZ2Nncm94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MzU1NTAsImV4cCI6MjExMzQxMTU1MH0.R6lFbkI0dw6wCER_I94jtgRN9MXkpwtgA7zaHiAsYgo',
+  BOT_USERNAME: 'Ateliermiibot',               // without the @
+  LOGIN_DOMAIN: 'staff.miibybiidemii.com',       // usernames become name@this-domain (no emails are sent)
+  LOGO: 'logo.png',
+  VERSION: '1.1'
+};
+/* ===================================================================== */
+
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const STAGES = ['Consultation','Measured','Cutting','Sewing','Beading','Fitting','Finishing','Ready for pick-up'];
+const STYLES = ['Hip padding','Skirt and blouse','Added fabric','Corset','Double back','Dress','Double bust','Veil','Scarf','Bridal veil','Embellished','Non embellished','Embroidery','Laser cut','Cover slit','Tail','Corset with rope','Corset with zip','Overlapping slit','Trumpet','Straight','Borno style','Laffaya','6 pcs','Kimono','Half cut','A-line dress','Bubu','Kaftan','Panel sew','Bridal','Plain top','Plain bottom','Drape','Hip padding skirt','Cup','Cleavage','No cleavage','Queen Anne neck','Square neck','V neck','Canoe neck','Sweetheart neck','Angle neck'];
+const MATERIALS = ['Chantilly','Duchess','Bale','Bridal','Mikado','Crystal chiffon','Crystals','Broken rice','Zip','Corset rope','Loom','Ribbon','Thread','Net','Web mesh','Brocade','Raw silk','Appliqué','Cup','Foam'];
+const EXPENSE_CATS = ['Lining, thread & notions','Stones & embellishment','Fabric extras','Diesel & electricity','Rent','Dispatch & transport','Machine repairs','Content & photoshoots','Staff food & welfare','Other'];
+const APPT_KINDS = ['Consultation','Measurement','Fitting','Pick-up'];
+const PAY_METHODS = ['Transfer','Cash','POS'];
+const NOTIF = {
+  new_order:['New orders assigned to them',['tailor','beader','manager','owner']],
+  amendment:['Amendments for them',['tailor','beader','manager','owner']],
+  work_submitted:['Work ready to approve',['manager','owner']],
+  work_approved:['Their work approved',['tailor','beader']],
+  work_rework:['Work sent back',['tailor','beader']],
+  work_paid:['Wages paid',['tailor','beader']],
+  wage_due:['Wages approved to pay',['owner']],
+  payment:['Payments received',['owner']],
+  booking:['Online booking requests',['owner','manager']],
+  daily_summary:['Daily summary at 8pm',['owner','manager']]
+};
+const DEFAULT_MEAS = ['Bust','Under-bust','Waist','Hips','Shoulder','Full length','Knee length','Sleeve length','Round arm','Nipple to nipple','Half length','Neck'];
+
+const S = { me:null, view:null, team:[], settings:{}, holidays:new Set(), f:{}, limit:{}, draft:null, cache:{} };
+
+/* ---------------------------------------------------------------- utils */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const naira = n => '₦' + Math.round(Number(n)||0).toLocaleString('en-NG');
+const TZ = 'Africa/Lagos';
+const todayISO = () => new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date());
+const monthISO = () => todayISO().slice(0,7);
+const isoAdd = (iso,n) => { const d=new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const dpart = v => String(v).length>10 ? lagosDate(v) : String(v);
+const fmtDay = iso => iso ? new Date(dpart(iso)+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : '—';
+const fmtShort = iso => iso ? new Date(dpart(iso)+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}) : '—';
+const fmtDT = ts => ts ? new Date(ts).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ}) : '—';
+const fmtTime = ts => new Date(ts).toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ});
+const lagosDate = ts => new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(ts));
+const daysTo = iso => Math.round((new Date(iso+'T12:00:00Z') - new Date(todayISO()+'T12:00:00Z'))/86400000);
+const monthLabel = m => new Date(m+'-15T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+const monthRange = m => { const [y,mo]=m.split('-').map(Number); const end=new Date(Date.UTC(y,mo,1)).toISOString().slice(0,10); return [m+'-01', end]; };
+const lagosTs = (dateISO, time='00:00') => new Date(dateISO+'T'+time+':00+01:00').toISOString();
+function addWorkingDays(startISO, n){ let d=startISO, c=0; while(c<n){ d=isoAdd(d,1); const w=new Date(d+'T12:00:00Z').getUTCDay(); if(w!==0&&w!==6&&!S.holidays.has(d)) c++; } return d; }
+const initials = n => (n||'?').split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+function waLink(phone, text){ let p=String(phone||'').replace(/\D/g,''); if(p.startsWith('0')) p='234'+p.slice(1); return p ? `https://wa.me/${p}?text=${encodeURIComponent(text)}` : ''; }
+
+async function must(q){ const r = await q; if (r.error) throw r.error; return r.data; }
+function toast(msg, isErr){ const t=$('#toast'); t.textContent=msg; t.classList.toggle('err',!!isErr); t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'), isErr?4200:2600); }
+function fail(e){ console.error(e); const m = (e && (e.message||e.error_description)) || 'Something went wrong'; toast(friendly(m), true); }
+function friendly(m){
+  if (/row-level security|permission denied|not allowed/i.test(m)) return "You don't have permission to do that.";
+  if (/Invalid login/i.test(m)) return 'Wrong username or password.';
+  if (/duplicate key.*username/i.test(m)) return 'That username is already taken.';
+  if (/already registered/i.test(m)) return 'That username is already taken.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'No internet connection. Please try again.';
+  return m;
+}
+function busy(btn, on, label){ if(!btn) return; if(on){ btn._t=btn.textContent; btn.disabled=true; btn.textContent=label||'Saving…'; } else { btn.disabled=false; if(btn._t) btn.textContent=btn._t; } }
+
+function modal(html, cls=''){
+  const bg=document.createElement('div'); bg.className='modal-bg';
+  bg.innerHTML=`<div class="modal ${cls}" role="dialog" aria-modal="true"><button class="x" data-close aria-label="Close">×</button>${html}</div>`;
+  const close=()=>{ bg.remove(); document.removeEventListener('keydown',onKey); };
+  const onKey=e=>{ if(e.key==='Escape') close(); };
+  bg.addEventListener('click',e=>{ if(e.target===bg || e.target.closest('[data-close]')) close(); });
+  document.addEventListener('keydown',onKey);
+  document.body.appendChild(bg); hydratePhotos(bg);
+  const f=bg.querySelector('input,select,textarea'); if(f && !('ontouchstart' in window)) f.focus();
+  bg.close=close; return bg;
+}
+function ask(title, text, okLabel='Yes', danger=false){
+  return new Promise(res=>{
+    const m=modal(`<h2>${esc(title)}</h2><p class="muted" style="font-size:14px">${esc(text)}</p><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn line" data-no>Cancel</button><button class="btn ${danger?'danger':'dark'}" data-yes>${esc(okLabel)}</button></div>`);
+    m.querySelector('[data-yes]').onclick=()=>{m.close();res(true)}; m.querySelector('[data-no]').onclick=()=>{m.close();res(false)};
+  });
+}
+
+/* photos: compress, upload, signed URLs */
+async function compress(file, max=1600){
+  try{
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.82));
+  }catch(e){ return file; }
+}
+async function upload(file, folder){
+  const blob = await compress(file);
+  const path = `${folder}/${crypto.randomUUID()}.jpg`;
+  await must(sb.storage.from('mii-photos').upload(path, blob, {contentType:'image/jpeg', upsert:false}));
+  return path;
+}
+const URLS = new Map();
+async function hydratePhotos(root=document){
+  const imgs = $$('img[data-photo]', root).filter(i=>!i.src || i.dataset.loaded!=='1');
+  const need = [...new Set(imgs.map(i=>i.dataset.photo).filter(p=>p && !(URLS.get(p)?.exp > Date.now())))];
+  if (need.length){
+    const { data } = await sb.storage.from('mii-photos').createSignedUrls(need, 3600);
+    (data||[]).forEach(d=>{ if(d.signedUrl) URLS.set(d.path,{url:d.signedUrl,exp:Date.now()+3300e3}); });
+  }
+  imgs.forEach(i=>{ const u=URLS.get(i.dataset.photo); if(u){ i.src=u.url; i.dataset.loaded='1'; } });
+}
+const photo = (path, cls='', alt='Photo') => path ? `<img data-photo="${esc(path)}" class="${cls}" alt="${esc(alt)}" data-act="zoom" loading="lazy">` : `<div class="${cls}" aria-hidden="true"></div>`;
+
+/* print */
+function printDoc(title, body){
+  const w = window.open('', '_blank');
+  if(!w){ toast('Please allow pop-ups to print', true); return; }
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>body{font-family:Manrope,Arial,sans-serif;color:#111014;margin:32px;font-size:13px}h1,h2{font-family:'Cormorant Garamond',Georgia,serif;margin:0}
+  table{width:100%;border-collapse:collapse;margin-top:12px}th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:#111014;color:#fff;padding:8px}
+  td{padding:8px;border-bottom:1px solid #E2E2F6}.r{text-align:right}.muted{color:#5A5972}.box{background:#ECECFD;border-radius:10px;padding:14px}
+  .tot td{font-weight:800;font-size:15px;background:#B9BAF9}@media print{body{margin:14mm}button{display:none}}</style></head>
+  <body>${body}<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`);
+  w.document.close();
+}
+function qrDataUrl(text){
+  const d=document.createElement('div'); new QRCode(d,{text,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+  const c=d.querySelector('canvas'); return c ? c.toDataURL('image/png') : (d.querySelector('img')||{}).src;
+}
+const portalUrl = () => location.origin + location.pathname;
+
+async function adminCall(payload){
+  const { data:{ session } } = await sb.auth.getSession();
+  const r = await fetch(CONFIG.SUPABASE_URL+'/functions/v1/mii-bot',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+session.access_token,'apikey':CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify(payload)});
+  const j = await r.json().catch(()=>({error:'The server did not answer. Check the mii-bot function is deployed.'}));
+  if(!r.ok || j.error) throw new Error(j.error||'Something went wrong');
+  return j;
+}
+/* ---------------------------------------------------------------- data helpers */
+async function loadTeam(){ if(['owner','manager'].includes(S.me.role)) S.team = await must(sb.from('mii_profiles').select('*').order('full_name')); }
+async function loadSettings(){
+  const rows = await must(sb.from('mii_settings').select('*'));
+  S.settings = Object.fromEntries(rows.map(r=>[r.key,r.value]));
+  const hol = await must(sb.from('mii_holidays').select('day'));
+  S.holidays = new Set(hol.map(h=>h.day));
+}
+const measFields = () => (Array.isArray(S.settings.measurements) && S.settings.measurements.length) ? S.settings.measurements : DEFAULT_MEAS;
+const staffBy = id => S.team.find(t=>t.id===id);
+const staffName = id => staffBy(id)?.full_name || '—';
+const isAdmin = () => ['owner','manager'].includes(S.me?.role);
+const isOwner = () => S.me?.role==='owner';
+function payPill(st){ return `<span class="pill ${st==='Paid'?'p-ok':st==='Part-paid'?'p-warn':'p-bad'}">${esc(st)}</span>`; }
+function stagePill(st){ return `<span class="pill p-lil">${esc(st)}</span>`; }
+function duePill(iso, active=true){
+  if(!iso||!active) return fmtDay(iso);
+  const d=daysTo(iso);
+  if(d<0) return `<span class="pill p-bad">Overdue ${-d}d</span><div class="muted">${fmtShort(iso)}</div>`;
+  if(d<=3) return `<span class="pill p-warn">${d===0?'Today':d===1?'Tomorrow':'In '+d+' days'}</span><div class="muted">${fmtShort(iso)}</div>`;
+  return `${fmtDay(iso)}`;
+}
+function eventNote(iso){ if(!iso) return ''; const d=daysTo(iso); return d>=0 ? `<span class="pill p-ink">Event in ${d} day${d===1?'':'s'}</span>` : `<span class="muted">Event was ${fmtShort(iso)}</span>`; }
+function loyalty(count){ const n=(count||0)%6; let h='<div class="loyal">'; for(let i=1;i<=5;i++) h+=`<span class="stamp ${i<=n?'on':''}">${i}</span>`; return h+`<span class="stamp free ${n>=5?'on':''}">6th free</span></div>`; }
+function measGrid(m){ const e=Object.entries(m||{}).filter(([k,v])=>v!==''&&v!=null); return e.length ? `<div class="meas">${e.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '<div class="muted">No measurements saved yet.</div>'; }
+function moreBtn(key, shown, total){ return total>shown ? `<div class="more"><button class="btn line sm" data-act="more" data-key="${key}">Show more (${total-shown} older)</button></div>` : ''; }
+const lim = key => S.limit[key] || 25;
+function head(eyebrow, title, right=''){ return `<div class="top"><div><div class="eyebrow">${esc(eyebrow)}</div><h1>${title}</h1></div><div class="row">${right}</div></div>`; }
+function emptyBox(title, text){ return `<div class="empty"><b>${esc(title)}</b>${esc(text)}</div>`; }
+
+/* ---------------------------------------------------------------- auth */
+function renderLogin(msg=''){
+  $('#root').innerHTML = `<div class="gate"><form class="box" id="loginForm">
+    <img class="logo" src="${CONFIG.LOGO}" alt="Mii by Biidemii logo">
+    <div><div class="eyebrow">Atelier portal</div><h1>Welcome back</h1></div>
+    <div class="field"><label for="lu">Username or email</label><input type="text" id="lu" autocomplete="username" autocapitalize="none" required></div>
+    <div class="field"><label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password" required></div>
+    <div class="err" id="loginErr">${esc(msg)}</div>
+    <button class="btn dark" style="min-height:48px" type="submit">Sign in</button>
+    <div class="muted" style="text-align:center">Forgot your password? Ask Biidemii to reset it.<br>v${CONFIG.VERSION}</div>
+  </form></div>`;
+  $('#loginForm').onsubmit = async e => {
+    e.preventDefault(); const b=e.submitter; busy(b,true,'Signing in…');
+    const raw = $('#lu').value.trim().toLowerCase().replace(/\s+/g,''); const email = raw.includes('@') ? raw : raw + '@' + CONFIG.LOGIN_DOMAIN;
+    const { error } = await sb.auth.signInWithPassword({ email, password: $('#lp').value });
+    if (error){ busy(b,false); $('#loginErr').textContent = friendly(error.message); return; }
+    boot();
+  };
+}
+async function logout(){ await sb.auth.signOut(); S.me=null; renderLogin(); }
+
+/* ---------------------------------------------------------------- shell */
+function menuItems(){
+  const r=S.me.role;
+  if(r==='owner') return [['overview','Overview'],['orders','Production board'],['new','New order'],['approvals','Approve work','approvals'],['amendments','Amendments','amend'],['appointments','Appointments','appts'],['clients','Clients'],['invoices','Invoices'],['payroll','Payroll & wages','wages'],['books','Bookkeeping'],['preloved','Pre-Loved'],['library','Style library'],['team','Team & Telegram'],['settings','Settings']];
+  if(r==='manager') return [['overview','Overview'],['orders','Production board'],['new','New order'],['approvals','Approve work','approvals'],['amendments','Amendments','amend'],['appointments','Appointments','appts'],['clients','Clients'],['invoices','Invoices'],['preloved','Pre-Loved'],['library','Style library']];
+  return [['jobs','My work','myjobs'],['register','Register a client'],['mywages','My wages']];
+}
+async function badgeCounts(){
+  const c={};
+  try{
+    if(isAdmin()){
+      const [a,b,d] = await Promise.all([
+        sb.from('mii_work').select('id',{count:'exact',head:true}).eq('status','submitted'),
+        sb.from('mii_amendments').select('id',{count:'exact',head:true}).eq('done',false),
+        sb.from('mii_appointments').select('id',{count:'exact',head:true}).eq('status','requested')]);
+      c.approvals=a.count; c.amend=b.count; c.appts=d.count;
+      if(isOwner()){ const w=await sb.from('mii_work').select('id',{count:'exact',head:true}).eq('status','approved'); c.wages=w.count; }
+    } else {
+      const j=await sb.from('mii_my_jobs').select('id',{count:'exact',head:true}); c.myjobs=j.count;
+    }
+  }catch(e){}
+  return c;
+}
+function shell(){
+  const tgOn = !!S.me.tg_chat_id;
+  $('#root').innerHTML = `
+  <div class="topbar"><img src="${CONFIG.LOGO}" alt=""><b>Mii by Biidemii</b><button data-act="menu" aria-label="Open menu">Menu</button></div>
+  <div class="scrim" data-act="menu"></div>
+  <div class="app">
+    <nav class="side" id="side" aria-label="Main">
+      <div class="brand"><img src="${CONFIG.LOGO}" alt="Mii by Biidemii logo"><div><b>Mii by Biidemii</b><small>Atelier portal</small></div></div>
+      <div class="me"><div><b>${esc(S.me.full_name)}</b><span>${esc(S.me.role)}</span></div><button data-act="logout">Sign out</button></div>
+      <div class="menu" id="menu"></div>
+      <div class="tgcard">${tgOn
+        ? `<b>Telegram connected</b><span>Your updates arrive on Telegram.</span><button class="btn sm line" data-act="tgOff" style="background:transparent;color:#D4D4F2;border-color:#3C3B55">Turn off</button>`
+        : `<b>Get updates on Telegram</b><span>Optional. Instant alerts on your phone.</span><button class="btn sm lil" data-act="tgOn">Connect Telegram</button>`}</div>
+    </nav>
+    <main id="main"></main>
+  </div>`;
+  paintMenu();
+}
+async function paintMenu(){
+  const c = await badgeCounts();
+  const m = $('#menu'); if(!m) return;
+  m.innerHTML = menuItems().map(([k,l,b])=>`<button data-act="go" data-view="${k}" class="${S.view===k?'on':''}">${esc(l)}${b&&c[b]?`<span class="count">${c[b]}</span>`:''}</button>`).join('');
+}
+async function go(view, keepScroll){
+  S.view=view; $('#side')?.classList.remove('open'); $('.scrim')?.classList.remove('open');
+  $$('#menu button').forEach(b=>b.classList.toggle('on', b.dataset.view===view));
+  const main=$('#main'); if(!main) return;
+  const y = window.scrollY;
+  if(!keepScroll) main.innerHTML = `<div class="loading"><div class="spin"></div>Loading…</div>`;
+  try{
+    const html = await (V[view] || V.notfound)();
+    if(S.view!==view) return;
+    main.innerHTML = html;
+    await (AFTER[view]||(()=>{}))();
+    hydratePhotos(main);
+    if(keepScroll) window.scrollTo(0,y); else window.scrollTo(0,0);
+  }catch(e){ main.innerHTML = emptyBox('Could not load this page', friendly(e.message||'')+' Check your connection and try again.'); console.error(e); }
+  paintMenu();
+}
+const refresh = () => go(S.view, true);
+
+/* ===================================================================== VIEWS */
+const V = {}; const AFTER = {};
+V.notfound = async () => emptyBox('Page not found','');
+
+/* ---------- overview ---------- */
+V.overview = async () => {
+  const t=todayISO();
+  const [orders, subs, appts, clients] = await Promise.all([
+    must(sb.from('mii_orders').select('id,ref,title,due_date,event_date,stage,priority,tailor_id,client:mii_clients(full_name,code)').eq('status','active').order('due_date').limit(500)),
+    must(sb.from('mii_work').select('id',{count:'exact'}).eq('status','submitted')),
+    must(sb.from('mii_appointments').select('*').in('status',['booked','requested']).gte('starts_at', lagosTs(t)).lt('starts_at', lagosTs(isoAdd(t,2))).order('starts_at')),
+    must(sb.from('mii_clients').select('id,full_name,phone,birthday').not('birthday','is',null).limit(2000))
+  ]);
+  const overdue = orders.filter(o=>o.due_date<t), week = orders.filter(o=>o.due_date>=t && o.due_date<=isoAdd(t,7));
+  let money='';
+  if(isOwner()){
+    const [m0,m1]=monthRange(monthISO());
+    const [pays, mon, wages] = await Promise.all([
+      must(sb.from('mii_payments').select('amount').gte('paid_on',m0).lt('paid_on',m1)),
+      must(sb.from('mii_order_money').select('balance').gt('balance',0)),
+      must(sb.from('mii_work').select('amount').eq('status','approved'))]);
+    money = `<div class="kpis">
+      <div class="card kpi"><span>Received this month</span><b>${naira(pays.reduce((a,p)=>a+Number(p.amount),0))}</b><i>${pays.length} payment${pays.length===1?'':'s'}</i></div>
+      <div class="card kpi"><span>Balances to collect</span><b>${naira(mon.reduce((a,p)=>a+Number(p.balance),0))}</b><i>${mon.length} order${mon.length===1?'':'s'}</i></div>
+      <div class="card kpi"><span>Wages approved to pay</span><b>${naira(wages.reduce((a,p)=>a+Number(p.amount||0),0))}</b><i><a href="#" data-act="go" data-view="payroll">Open payroll</a></i></div></div>`;
+  }
+  const attention = orders.filter(o=>o.due_date<=isoAdd(t,3)).slice(0,10);
+  const events = orders.filter(o=>o.event_date && o.event_date>=t && o.event_date<=isoAdd(t,14)).sort((a,b)=>a.event_date.localeCompare(b.event_date));
+  const md = d => d.slice(5);
+  const bdays = clients.filter(c=>c.birthday).filter(c=>{ for(let i=0;i<7;i++){ if(md(c.birthday)===md(isoAdd(t,i))) return true; } return false; });
+  const hr = new Date().toLocaleString('en-GB',{hour:'numeric',hour12:false,timeZone:TZ});
+  const greet = hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+  return head(fmtDay(t), `${greet}, ${esc(S.me.full_name.split(' ')[0])}`, `<button class="btn dark" data-act="go" data-view="new">+ New order</button>`) +
+  `<div class="kpis">
+    <div class="card kpi"><span>Outfits in production</span><b>${orders.length}</b><i>${orders.filter(o=>o.priority).length} priority</i></div>
+    <div class="card kpi"><span>Due in the next 7 days</span><b>${week.length}</b><i><a href="#" data-act="go" data-view="orders">Production board</a></i></div>
+    <div class="card kpi ${overdue.length?'alert':''}"><span>Overdue</span><b>${overdue.length}</b><i>${overdue.length?'Needs attention':'All on time'}</i></div>
+    <div class="card kpi"><span>Work waiting for approval</span><b>${subs.length}</b><i><a href="#" data-act="go" data-view="approvals">Approve work</a></i></div>
+  </div>${money}
+  <div class="two">
+    <div class="card"><h2>Needs attention</h2>${attention.length?`<div class="tbl"><table><tbody>${attention.map(o=>`<tr class="click" data-act="order" data-id="${o.id}"><td><b>${esc(o.ref)}</b> ${o.priority?'<span class="pill p-prio">Priority</span>':''}<div class="muted">${esc(o.title)} · ${esc(o.client?.full_name)}</div></td><td>${stagePill(o.stage)}</td><td>${duePill(o.due_date)}</td></tr>`).join('')}</tbody></table></div>`:emptyBox('Nothing urgent','No outfits overdue or due in the next 3 days.')}</div>
+    <div class="grid">
+      <div class="card"><h2>Today &amp; tomorrow</h2>${appts.length?appts.map(a=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid #EFEFF9"><div><b>${fmtTime(a.starts_at)}</b> · ${esc(a.name)}<div class="muted">${esc(a.kind)} · ${lagosDate(a.starts_at)===t?'Today':'Tomorrow'}</div></div>${a.status==='requested'?'<span class="pill p-warn">Request</span>':''}</div>`).join(''):`<div class="muted">No appointments booked.</div>`}</div>
+      <div class="card"><h2>Events coming up</h2>${events.length?events.map(o=>`<div class="row click" data-act="order" data-id="${o.id}" style="justify-content:space-between;padding:6px 0;cursor:pointer"><div><b>${esc(o.client?.full_name)}</b><div class="muted">${esc(o.title)} · ${esc(o.stage)}</div></div>${eventNote(o.event_date)}</div>`).join(''):'<div class="muted">No client events in the next 2 weeks.</div>'}</div>
+      <div class="card"><h2>Birthdays this week</h2>${bdays.length?bdays.map(c=>{const l=waLink(c.phone,`Happy birthday ${c.full_name.split(' ')[0]}! Wishing you a beautiful year ahead. Love from all of us at Mii by Biidemii.`);return `<div class="row" style="justify-content:space-between;padding:6px 0"><div><b>${esc(c.full_name)}</b><div class="muted">${fmtShort(c.birthday)}</div></div>${l?`<a class="btn sm line" href="${l}" target="_blank" rel="noopener">Send wishes</a>`:''}</div>`}).join(''):'<div class="muted">No birthdays this week.</div>'}</div>
+    </div>
+  </div>`;
+};
+
+/* ---------- production board ---------- */
+async function fetchOrders(){
+  const f=S.f.orders||(S.f.orders={q:'',stage:'',staff:'',prio:false,status:'active',mode:'table'});
+  let q = sb.from('mii_orders').select('id,ref,title,stage,status,priority,due_date,event_date,created_at,price,tailor_id,beader_id,client:mii_clients(full_name,code,phone)').order('created_at',{ascending:false}).limit(1000);
+  if(f.status!=='all') q=q.eq('status',f.status);
+  const [orders, money, amends] = await Promise.all([must(q), must(sb.from('mii_order_money').select('*')), must(sb.from('mii_amendments').select('order_id').eq('done',false))]);
+  const mm = Object.fromEntries(money.map(m=>[m.id,m])); const am={}; amends.forEach(a=>am[a.order_id]=(am[a.order_id]||0)+1);
+  const needle=f.q.trim().toLowerCase();
+  return orders.filter(o=>(!f.stage||o.stage===f.stage)&&(!f.staff||o.tailor_id===f.staff||o.beader_id===f.staff)&&(!f.prio||o.priority)&&
+      (!needle || [o.ref,o.title,o.client?.full_name,o.client?.code,o.client?.phone].join(' ').toLowerCase().includes(needle)))
+    .map(o=>({...o, money:mm[o.id], openAm:am[o.id]||0}));
+}
+V.orders = async () => {
+  const list = await fetchOrders(); const f=S.f.orders; const n=lim('orders');
+  const filters = `<div class="filters">
+    <input type="search" id="of-q" placeholder="Search client, code, order…" value="${esc(f.q)}" aria-label="Search orders">
+    <select id="of-stage" aria-label="Stage"><option value="">All stages</option>${STAGES.map(s=>`<option ${f.stage===s?'selected':''}>${s}</option>`).join('')}</select>
+    <select id="of-staff" aria-label="Staff"><option value="">All staff</option>${S.team.filter(t=>['tailor','beader'].includes(t.role)).map(t=>`<option value="${t.id}" ${f.staff===t.id?'selected':''}>${esc(t.full_name)}</option>`).join('')}</select>
+    <select id="of-status" aria-label="Status"><option value="active" ${f.status==='active'?'selected':''}>In production</option><option value="collected" ${f.status==='collected'?'selected':''}>Collected</option><option value="cancelled" ${f.status==='cancelled'?'selected':''}>Cancelled</option><option value="all" ${f.status==='all'?'selected':''}>All orders</option></select>
+    <button class="chip ${f.prio?'on':''}" data-act="ofprio">Priority only</button>
+    <div class="seg" role="group" aria-label="View"><button class="${f.mode==='table'?'on':''}" data-act="ofmode" data-m="table">List</button><button class="${f.mode==='board'?'on':''}" data-act="ofmode" data-m="board">By stage</button></div></div>`;
+  let body;
+  if(!list.length) body = emptyBox('No orders here', f.q||f.stage||f.staff||f.prio ? 'Try clearing the filters.' : 'Create the first order with “New order”.');
+  else if(f.mode==='board') body = `<div class="board">${STAGES.map(s=>{const os=list.filter(o=>o.stage===s&&o.status==='active');return `<div class="col"><h4><span>${s}</span><span>${os.length}</span></h4>${os.sort((a,b)=>(b.priority-a.priority)||a.due_date.localeCompare(b.due_date)).map(o=>`<button class="mini" data-act="order" data-id="${o.id}"><div class="row" style="justify-content:space-between"><b>${esc(o.client?.full_name)}</b>${o.priority?'<span class="pill p-prio">Priority</span>':''}</div><span class="muted">${esc(o.ref)} · ${esc(o.title)}</span><span class="small">${daysTo(o.due_date)<0?'<span class="pill p-bad">Overdue</span>':'Due '+fmtShort(o.due_date)} · ${esc(staffName(o.tailor_id))}</span></button>`).join('')}</div>`}).join('')}</div>`;
+  else body = `<div class="card" style="padding:8px 12px"><div class="tbl"><table><thead><tr><th>Order</th><th>Client</th><th>Tailor</th><th>Beader</th><th>Stage</th><th>Due</th><th>Rework</th><th>Payment</th></tr></thead><tbody>
+    ${list.slice(0,n).map(o=>`<tr class="click" data-act="order" data-id="${o.id}"><td><b>${esc(o.ref)}</b> ${o.priority?'<span class="pill p-prio">Priority</span>':''}<div class="muted">${esc(o.title)}</div>${o.event_date&&o.status==='active'?eventNote(o.event_date):''}</td>
+    <td>${esc(o.client?.full_name)}<div class="muted">${esc(o.client?.code)}</div></td><td>${esc(staffName(o.tailor_id))}</td><td>${o.beader_id?esc(staffName(o.beader_id)):'<span class="muted">—</span>'}</td>
+    <td>${o.status==='active'?stagePill(o.stage):`<span class="pill ${o.status==='collected'?'p-ok':'p-bad'}">${o.status==='collected'?'Collected':'Cancelled'}</span>`}</td><td>${duePill(o.due_date,o.status==='active')}</td>
+    <td>${o.openAm?`<span class="pill p-warn">${o.openAm} open</span>`:'<span class="muted">—</span>'}</td><td>${payPill(o.money?.pay_status||'Not paid')}</td></tr>`).join('')}</tbody></table></div>${moreBtn('orders',n,list.length)}</div>`;
+  return head('Production board', 'Every outfit in the atelier', `<button class="btn dark" data-act="go" data-view="new">+ New order</button>`) + filters + body;
+};
+AFTER.orders = () => {
+  let t; $('#of-q')?.addEventListener('input',e=>{ clearTimeout(t); t=setTimeout(()=>{ S.f.orders.q=e.target.value; refreshKeepFocus('#of-q'); },300); });
+  ['stage','staff','status'].forEach(k=>$('#of-'+k)?.addEventListener('change',e=>{ S.f.orders[k]=e.target.value; refresh(); }));
+};
+async function refreshKeepFocus(sel){ const el=$(sel); const pos=el?.selectionStart; await refresh(); const n=$(sel); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} } }
+
+/* ---------- new order ---------- */
+function newDraft(){ const due=addWorkingDays(todayISO(),15); S.draft={client:null,title:'',styles:[],materials:[],fabricFile:null,fabricPreview:null,inspo:[],notes:'',location:'',tailor:'',beader:'',priority:false,event:'',due,autoDue:true,price:'',deposit:'',method:'Transfer',free:false,orderNotes:''}; }
+V.new = async () => {
+  if(!S.draft) newDraft(); const d=S.draft;
+  const tailors=S.team.filter(t=>t.active&&['tailor','owner','manager'].includes(t.role)), beaders=S.team.filter(t=>t.active&&['beader','tailor'].includes(t.role));
+  return head('New bespoke order','Create an order', `<button class="btn line" data-act="resetDraft">Clear</button><button class="btn dark" data-act="saveOrder">Save &amp; assign</button>`) +
+  `<div class="two"><div class="grid">
+    <div class="card"><h2>Client</h2>
+      <div class="field"><label for="nf-find">Client code, name or phone</label><input type="search" id="nf-find" placeholder="e.g. MII-C-0231 or Zainab" autocomplete="off" value="${esc(d.client?d.client.code:'')}"><div id="nf-results"></div></div>
+      <div id="nf-client">${clientCard(d.client)}</div>
+      <button class="btn ghost" data-act="newClient" style="margin-top:6px">+ Register a new client</button>
+    </div>
+    <div class="card"><h2>Outfit</h2>
+      <div class="row"><div class="field"><label for="nf-title">Outfit name</label><input type="text" id="nf-title" placeholder="e.g. Bridal reception gown" value="${esc(d.title)}"></div>
+      <div class="field"><label for="nf-event">Event date (optional)</label><input type="date" id="nf-event" value="${esc(d.event)}"></div></div>
+      <div class="lbl" style="margin:6px 0 8px">Style</div>
+      <div class="chips" id="nf-styles">${[...new Set([...STYLES,...d.styles])].map(s=>`<span class="chip ${d.styles.includes(s)?'on':''}" data-act="chip" data-list="styles" data-v="${esc(s)}" role="checkbox" aria-checked="${d.styles.includes(s)}" tabindex="0">${esc(s)}</span>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><input type="text" id="nf-addstyle" placeholder="Add another style" style="flex:1"><button class="btn sm line" data-act="addChip" data-list="styles">Add</button></div>
+      <div class="lbl" style="margin:16px 0 8px">Materials</div>
+      <div class="chips" id="nf-materials">${[...new Set([...MATERIALS,...d.materials])].map(s=>`<span class="chip ${d.materials.includes(s)?'on':''}" data-act="chip" data-list="materials" data-v="${esc(s)}" role="checkbox" aria-checked="${d.materials.includes(s)}" tabindex="0">${esc(s)}</span>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><input type="text" id="nf-addmaterials" placeholder="Add another material" style="flex:1"><button class="btn sm line" data-act="addChip" data-list="materials">Add</button></div>
+      <div class="field" style="margin-top:14px"><label for="nf-inspo">Style pictures (inspiration, sketches)</label><input type="file" id="nf-inspo" accept="image/*" multiple><span class="hint">${d.inspo.length?d.inspo.length+' picture(s) added':'Add as many as you like.'}</span></div>
+    </div>
+  </div><div class="grid">
+    <div class="card"><h2>Her fabric</h2>
+      <label class="drop" id="nf-drop">${d.fabricPreview?`<img src="${d.fabricPreview}" alt="Fabric photo">`:'<span>+ Add fabric picture</span><span class="hint">Take a photo or upload one</span>'}<input type="file" id="nf-fabric" accept="image/*" capture="environment" aria-label="Fabric picture"></label>
+      <div class="field" style="margin-top:12px"><label for="nf-notes">Fabric notes</label><textarea id="nf-notes" placeholder="Type, colour, yards, lining, anything the tailor should know">${esc(d.notes)}</textarea></div>
+      <div class="field"><label for="nf-loc">Where the fabric is kept</label><input type="text" id="nf-loc" placeholder="e.g. Shelf B" value="${esc(d.location)}"><span class="hint">A fabric tag number is created automatically. Print the QR tag from the order.</span></div>
+    </div>
+    <div class="card"><h2>Team &amp; timing</h2>
+      <div class="row"><div class="field"><label for="nf-tailor">Tailor</label><select id="nf-tailor"><option value="">Choose tailor</option>${tailors.map(t=>`<option value="${t.id}" ${d.tailor===t.id?'selected':''}>${esc(t.full_name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="nf-beader">Beader</label><select id="nf-beader"><option value="">No beading</option>${beaders.map(t=>`<option value="${t.id}" ${d.beader===t.id?'selected':''}>${esc(t.full_name)}</option>`).join('')}</select></div></div>
+      <div class="toggle ${d.priority?'on':''}" data-act="prio" role="switch" aria-checked="${d.priority}" tabindex="0"><span class="sw"></span><b>Priority / rush</b><span class="hint">Shows first for everyone</span></div>
+      <div class="field" style="margin-top:12px"><label for="nf-due">Due date</label><input type="date" id="nf-due" value="${esc(d.due)}">
+      <span class="hint" id="nf-duenote">${d.autoDue?'Set automatically to 15 working days from today (weekends and public holidays skipped). You can change it.':'Changed by hand. <a href="#" data-act="autoDue">Reset to 15 working days</a>'}</span></div>
+    </div>
+    <div class="card"><h2>Price &amp; deposit</h2>
+      <div id="nf-free">${freeNote()}</div>
+      <div class="row"><div class="field"><label for="nf-price">Agreed price (₦)</label><input type="number" id="nf-price" min="0" step="500" inputmode="numeric" value="${esc(d.price)}"></div>
+      <div class="field"><label for="nf-dep">Deposit received now (₦)</label><input type="number" id="nf-dep" min="0" step="500" inputmode="numeric" value="${esc(d.deposit)}"></div>
+      <div class="field" style="flex:0 1 140px"><label for="nf-method">Paid by</label><select id="nf-method">${PAY_METHODS.map(m=>`<option ${d.method===m?'selected':''}>${m}</option>`).join('')}</select></div></div>
+      <div class="field"><label for="nf-onotes">Order notes (optional)</label><textarea id="nf-onotes" style="min-height:60px">${esc(d.orderNotes)}</textarea></div>
+    </div>
+    <button class="btn dark" data-act="saveOrder" style="min-height:48px">Save &amp; assign order</button>
+  </div></div>`;
+};
+function clientCard(c){
+  if(!c) return '<div class="muted">Find the client above. Her saved measurements and loyalty stamps will show here.</div>';
+  const n=(c.completed_count||0)%6;
+  return `<div class="card soft" style="padding:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><b style="font-size:16px">${esc(c.full_name)}</b><div class="muted">${esc(c.code)}${c.phone?' · '+esc(c.phone):''}</div></div>${loyalty(c.completed_count)}</div>
+  ${n>=5?'<div class="banner" style="margin-bottom:10px">Loyalty reward: this is her 6th sewing, so the sewing is free.</div>':`<div class="muted" style="margin-bottom:8px">${5-n} more sewing order${5-n===1?'':'s'} until her free one.</div>`}
+  <div class="lbl" style="margin-bottom:6px">Saved measurements</div>${measGrid(c.measurements)}
+  <button class="btn ghost sm" data-act="client" data-id="${c.id}" style="margin-top:8px;padding:0">Update measurements</button></div>`;
+}
+function freeNote(){ const d=S.draft; const eligible = d.client && (d.client.completed_count||0)%6>=5; if(eligible && !d._freeSet){ d.free=true; d._freeSet=true; }
+  return eligible ? `<div class="toggle ${d.free?'on':''}" data-act="free" role="switch" aria-checked="${d.free}" tabindex="0" style="margin-bottom:10px"><span class="sw"></span><b>Free sewing (loyalty)</b><span class="hint">Only charge for materials and beading</span></div>` : ''; }
+AFTER.new = () => {
+  const d=S.draft; let t;
+  $('#nf-find').addEventListener('input', e=>{ clearTimeout(t); const v=e.target.value.trim(); t=setTimeout(()=>findClients(v),250); });
+  const bind=(id,key,ev='input')=>$(id)?.addEventListener(ev,e=>{ d[key]=e.target.value; });
+  bind('#nf-title','title'); bind('#nf-notes','notes'); bind('#nf-loc','location'); bind('#nf-price','price'); bind('#nf-dep','deposit'); bind('#nf-onotes','orderNotes');
+  bind('#nf-tailor','tailor','change'); bind('#nf-beader','beader','change'); bind('#nf-method','method','change'); bind('#nf-event','event','change');
+  $('#nf-due').addEventListener('change',e=>{ d.due=e.target.value; d.autoDue=false; $('#nf-duenote').innerHTML='Changed by hand. <a href="#" data-act="autoDue">Reset to 15 working days</a>'; });
+  $('#nf-fabric').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; d.fabricFile=f; d.fabricPreview=URL.createObjectURL(f); const dr=$('#nf-drop'); dr.querySelectorAll('span,img').forEach(x=>x.remove()); dr.insertAdjacentHTML('afterbegin',`<img src="${d.fabricPreview}" alt="Fabric photo">`); });
+  $('#nf-inspo').addEventListener('change',e=>{ d.inspo=[...d.inspo,...e.target.files]; e.target.nextElementSibling.textContent=d.inspo.length+' picture(s) added'; });
+};
+async function findClients(v){
+  const box=$('#nf-results'); if(!box) return;
+  if(v.length<2){ box.innerHTML=''; return; }
+  const safe=v.replace(/[%,()]/g,'');
+  const list = await must(sb.from('mii_clients').select('*').or(`code.ilike.%${safe}%,full_name.ilike.%${safe}%,phone.ilike.%${safe}%`).limit(8));
+  const exact = list.find(c=>c.code.toUpperCase()===v.toUpperCase());
+  if(exact){ pickClient(exact); box.innerHTML=''; return; }
+  box.innerHTML = list.length ? `<div class="results">${list.map(c=>`<button data-act="pickClient" data-id="${c.id}"><span><b>${esc(c.full_name)}</b> <span class="muted">${esc(c.phone||'')}</span></span><span class="muted">${esc(c.code)}</span></button>`).join('')}</div>` : `<div class="hint" style="margin-top:6px">No client found. Register her with the button below.</div>`;
+  S.cache.found = list;
+}
+function pickClient(c){ S.draft.client=c; S.draft._freeSet=false; $('#nf-client').innerHTML=clientCard(c); $('#nf-free').innerHTML=freeNote(); $('#nf-find').value=c.code; }
+
+async function saveOrder(btn){
+  const d=S.draft;
+  if(!d.client) return toast('Choose the client first', true);
+  if(!d.title.trim()) return toast('Give the outfit a name', true);
+  if(!d.tailor) return toast('Choose a tailor', true);
+  if(!d.due) return toast('Set a due date', true);
+  busy(btn,true);
+  try{
+    const fabric = d.fabricFile ? await upload(d.fabricFile,'fabrics') : null;
+    const order = await must(sb.from('mii_orders').insert({
+      client_id:d.client.id, title:d.title.trim(), styles:d.styles, materials:d.materials, fabric_photo:fabric, fabric_notes:d.notes.trim()||null,
+      fabric_location:d.location.trim()||null, tailor_id:d.tailor, beader_id:d.beader||null, priority:d.priority, event_date:d.event||null,
+      due_date:d.due, price:Number(d.price)||0, free_sewing:!!d.free, notes:d.orderNotes.trim()||null, created_by:S.me.id
+    }).select().single());
+    for(const f of d.inspo){ const p=await upload(f,'styles'); await must(sb.from('mii_order_photos').insert({order_id:order.id,path:p,kind:'inspiration',uploaded_by:S.me.id})); }
+    if(Number(d.deposit)>0) await must(sb.from('mii_payments').insert({order_id:order.id,amount:Number(d.deposit),method:d.method,note:'Deposit',recorded_by:S.me.id}));
+    S.draft=null; toast(`${order.ref} saved and sent to ${staffName(order.tailor_id)}${order.beader_id?' and '+staffName(order.beader_id):''}`);
+    await go('orders'); openOrder(order.id);
+  }catch(e){ fail(e); busy(btn,false); }
+}
+
+/* ---------- order details ---------- */
+async function openOrder(id){
+  try{
+    const o = await must(sb.from('mii_orders').select('*, client:mii_clients(*)').eq('id',id).single());
+    const [photos, amends, work, pays] = await Promise.all([
+      must(sb.from('mii_order_photos').select('*').eq('order_id',id).order('created_at',{ascending:false})),
+      must(sb.from('mii_amendments').select('*').eq('order_id',id).order('created_at',{ascending:false})),
+      must(sb.from('mii_work').select('*').eq('order_id',id).order('submitted_at',{ascending:false})),
+      must(sb.from('mii_payments').select('*').eq('order_id',id).order('paid_on',{ascending:false}))]);
+    const paid=pays.reduce((a,p)=>a+Number(p.amount),0), bal=Math.max(Number(o.price)-paid,0);
+    const st = Number(o.price)<=0||paid>=Number(o.price)?'Paid':paid>0?'Part-paid':'Not paid';
+    const active=o.status==='active';
+    const staffOpts=(sel,roles,none)=>`${none?`<option value="">${none}</option>`:''}${S.team.filter(t=>roles.includes(t.role)&&(t.active||t.id===sel)).map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.full_name)}</option>`).join('')}`;
+    const m = modal(`
+      <div class="eyebrow">${esc(o.ref)} · fabric tag ${esc(o.fabric_tag||'')}</div>
+      <h2>${esc(o.title)}</h2>
+      <div class="row" style="margin-top:6px">${o.priority?'<span class="pill p-prio">Priority</span>':''}${active?stagePill(o.stage):`<span class="pill ${o.status==='collected'?'p-ok':'p-bad'}">${o.status==='collected'?'Collected '+fmtShort(o.collected_at):'Cancelled'}</span>`}${payPill(st)}${o.free_sewing?'<span class="pill p-lil">Free sewing (loyalty)</span>':''}${active?eventNote(o.event_date):''}</div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn sm dark" data-act="printInvoice" data-id="${o.id}">Print invoice</button>
+        <button class="btn sm line" data-act="printTag" data-id="${o.id}">Print fabric QR tag</button>
+        ${o.client.phone?`<a class="btn sm line" target="_blank" rel="noopener" href="${waLink(o.client.phone,`Hi ${o.client.full_name.split(' ')[0]}, this is Mii by Biidemii about your ${o.title} (${o.ref}).`)}">WhatsApp client</a>`:''}
+        ${active?`<button class="btn sm lil" data-act="collect" data-id="${o.id}">Mark as collected</button>`:`<button class="btn sm line" data-act="reopen" data-id="${o.id}">Reopen</button>`}
+      </div>
+      <section class="two" style="border:0;padding:0">
+        <div>
+          <div class="lbl" style="margin:14px 0 6px">Client</div>
+          <div class="row" style="justify-content:space-between"><div><b>${esc(o.client.full_name)}</b><div class="muted">${esc(o.client.code)}${o.client.phone?' · '+esc(o.client.phone):''}</div></div>${loyalty(o.client.completed_count)}</div>
+          <div style="margin-top:10px">${measGrid(o.client.measurements)}</div>
+          <button class="btn ghost sm" data-act="client" data-id="${o.client.id}" style="padding:0;margin-top:6px">Edit client &amp; measurements</button>
+        </div>
+        <div>
+          <div class="lbl" style="margin:14px 0 6px">Fabric</div>
+          <div class="row" style="align-items:flex-start;flex-wrap:nowrap">${o.fabric_photo?photo(o.fabric_photo,'','Fabric').replace('<img','<img style="width:110px;height:140px;object-fit:cover;border-radius:12px;cursor:zoom-in"'):'<div class="muted">No fabric photo.</div>'}
+          <div><div>${esc(o.fabric_notes||'No fabric notes.')}</div><div class="muted" style="margin-top:6px">Tag ${esc(o.fabric_tag||'—')} · ${esc(o.fabric_location||'Location not set')}</div></div></div>
+        </div>
+      </section>
+      <section><div class="lbl" style="margin-bottom:8px">Style &amp; materials</div>
+        <div class="chips" id="od-styles">${[...new Set([...STYLES,...o.styles])].map(s=>`<span class="chip ${o.styles.includes(s)?'on':''}" data-act="ochip" data-v="${esc(s)}" tabindex="0">${esc(s)}</span>`).join('')}</div>
+        <div class="chips" id="od-materials" style="margin-top:10px">${[...new Set([...MATERIALS,...o.materials])].map(s=>`<span class="chip ${o.materials.includes(s)?'on':''}" data-act="ochip" data-v="${esc(s)}" tabindex="0">${esc(s)}</span>`).join('')}</div>
+      </section>
+      <section><div class="lbl" style="margin-bottom:8px">Details</div>
+        <div class="row">
+          <div class="field"><label for="od-stage">Stage</label><select id="od-stage">${STAGES.map(s=>`<option ${o.stage===s?'selected':''}>${s}</option>`).join('')}</select></div>
+          <div class="field"><label for="od-tailor">Tailor</label><select id="od-tailor">${staffOpts(o.tailor_id,['tailor','owner','manager'])}</select></div>
+          <div class="field"><label for="od-beader">Beader</label><select id="od-beader">${staffOpts(o.beader_id,['beader','tailor'],'No beading')}</select></div>
+        </div><div class="row">
+          <div class="field"><label for="od-due">Due date</label><input type="date" id="od-due" value="${o.due_date}"></div>
+          <div class="field"><label for="od-event">Event date</label><input type="date" id="od-event" value="${o.event_date||''}"></div>
+          <div class="field"><label for="od-price">Price (₦)</label><input type="number" id="od-price" value="${Number(o.price)}" min="0" step="500"></div>
+          <div class="field"><label for="od-loc">Fabric location</label><input type="text" id="od-loc" value="${esc(o.fabric_location||'')}"></div>
+        </div>
+        <div class="field"><label for="od-fnotes">Fabric notes</label><textarea id="od-fnotes" style="min-height:56px">${esc(o.fabric_notes||'')}</textarea></div>
+        <div class="row" style="justify-content:space-between"><div class="toggle ${o.priority?'on':''}" id="od-prio" data-act="odprio" role="switch" aria-checked="${o.priority}" tabindex="0"><span class="sw"></span><b>Priority / rush</b></div>
+        <button class="btn dark" data-act="saveDetails" data-id="${o.id}">Save changes</button></div>
+        ${o.notes?`<div class="muted" style="margin-top:8px">Notes: ${esc(o.notes)}</div>`:''}
+      </section>
+      <section><div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="lbl">Amendments (rework)</div></div>
+        ${amends.length?amends.map(a=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #EFEFF9"><div>${esc(a.text)}<div class="muted">${esc(staffName(a.staff_id))} · ${fmtDT(a.created_at)}</div></div>${a.done?'<span class="pill p-ok">Done</span>':'<span class="pill p-warn">To do</span>'}</div>`).join(''):'<div class="muted">No amendments.</div>'}
+        <div class="row" style="margin-top:10px;align-items:flex-end"><div class="field" style="flex:0 1 180px;margin:0"><label for="od-astaff">Who reworks it</label><select id="od-astaff">${staffOpts(o.tailor_id,['tailor','beader'])}</select></div>
+        <div class="field" style="margin:0"><label for="od-atext">What needs to be reworked</label><input type="text" id="od-atext" placeholder="e.g. Take in the waist by 1 inch"></div>
+        <button class="btn dark" data-act="addAmend" data-id="${o.id}">Send</button></div>
+      </section>
+      <section><div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="lbl">Photos</div>
+        <label class="btn sm line">+ Add photos<input type="file" accept="image/*" multiple hidden data-upload="${o.id}"></label></div>
+        <div class="row" style="margin-bottom:8px"><select id="od-pkind" style="width:auto;min-height:34px"><option value="progress">Progress</option><option value="inspiration">Inspiration / sketch</option><option value="finished">Finished outfit</option></select><span class="hint">Choose the type, then add photos.</span></div>
+        ${photos.length?`<div class="gallery">${photos.map(p=>`<figure>${photo(p.path,'',p.kind)}<figcaption>${esc(p.kind)} · ${fmtShort(p.created_at)}</figcaption></figure>`).join('')}</div>`:'<div class="muted">No photos yet.</div>'}
+      </section>
+      <section><div class="lbl" style="margin-bottom:8px">Work submitted</div>
+        ${work.length?`<div class="tbl"><table><tbody>${work.map(w=>`<tr><td><b>${esc(staffName(w.staff_id))}</b><div class="muted">${esc(w.task)}${w.note?' · '+esc(w.note):''}</div></td><td>${fmtDT(w.submitted_at)}</td><td class="num">${isOwner()?naira(w.amount):''}</td><td>${workPill(w.status)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">Nothing submitted yet.</div>'}
+      </section>
+      <section><div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="lbl">Payments</div><button class="btn sm dark" data-act="payModal" data-id="${o.id}">Record payment</button></div>
+        <div class="row" style="gap:18px;margin-bottom:8px"><span>Price <b>${naira(o.price)}</b></span><span>Paid <b>${naira(paid)}</b></span><span>Balance <b>${naira(bal)}</b></span></div>
+        ${pays.length?pays.map(p=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${fmtDay(p.paid_on)} · ${esc(p.method)}${p.note?' · '+esc(p.note):''}</span><b>${naira(p.amount)}</b></div>`).join(''):'<div class="muted">No payments recorded.</div>'}
+      </section>
+      ${active?`<section class="row" style="justify-content:flex-end"><button class="btn danger sm" data-act="cancelOrder" data-id="${o.id}">Cancel order</button></section>`:''}
+    `, 'wide');
+    m.dataset.order=id; S.cache.openModal=m; S.cache.order=o;
+    m.querySelector('[data-upload]').addEventListener('change', async e=>{
+      const files=[...e.target.files]; if(!files.length) return; const kind=m.querySelector('#od-pkind').value; toast('Uploading…');
+      try{ for(const f of files){ const p=await upload(f, kind==='inspiration'?'styles':'progress'); await must(sb.from('mii_order_photos').insert({order_id:id,path:p,kind,uploaded_by:S.me.id})); } m.close(); openOrder(id); toast('Photos added'); }catch(er){ fail(er); }
+    });
+  }catch(e){ fail(e); }
+}
+function workPill(s){ return `<span class="pill ${s==='paid'?'p-ok':s==='approved'?'p-lil':s==='rework'?'p-bad':'p-warn'}">${s==='submitted'?'Waiting for approval':s==='approved'?'Approved':s==='rework'?'Sent back':'Paid'}</span>`; }
+
+/* ---------- approvals ---------- */
+V.approvals = async () => {
+  const [subs, recent] = await Promise.all([
+    must(sb.from('mii_work').select('*, order:mii_orders(ref,title,id)').eq('status','submitted').order('submitted_at')),
+    must(sb.from('mii_work').select('*, order:mii_orders(ref,title,id)').neq('status','submitted').order('approved_at',{ascending:false,nullsFirst:false}).limit(lim('recentwork')+1))]);
+  return head('Production manager','Approve finished work') +
+  `<div class="card"><p class="muted" style="margin-top:0">Check each piece, then approve it. Approved work goes to Biidemii for wage payment.</p>
+  ${subs.length?`<div class="tbl"><table><thead><tr><th>Staff</th><th>Order</th><th>Work done</th><th>Sent</th>${isOwner()?'<th>Wage (₦)</th>':''}<th></th></tr></thead><tbody>
+  ${subs.map(w=>`<tr><td><b>${esc(staffName(w.staff_id))}</b></td><td><a href="#" data-act="order" data-id="${w.order.id}">${esc(w.order.ref)}</a><div class="muted">${esc(w.order.title)}</div></td><td>${esc(w.task)}${w.note?`<div class="muted">${esc(w.note)}</div>`:''}</td><td>${fmtDT(w.submitted_at)}</td>
+  ${isOwner()?`<td style="min-width:110px"><input type="number" min="0" step="500" value="${Number(w.amount||0)}" data-wage="${w.id}" aria-label="Wage" style="min-height:34px"></td>`:''}
+  <td style="text-align:right;white-space:nowrap"><button class="btn sm line" data-act="rework" data-id="${w.id}">Send back</button> <button class="btn sm dark" data-act="approve" data-id="${w.id}">Approve</button></td></tr>`).join('')}</tbody></table></div>`:emptyBox('All caught up','No work is waiting for approval.')}</div>
+  <div class="card" style="margin-top:16px"><h2>Recent decisions</h2>${recent.length?`<div class="tbl"><table><tbody>${recent.slice(0,lim('recentwork')).map(w=>`<tr><td><b>${esc(staffName(w.staff_id))}</b><div class="muted">${esc(w.task)}</div></td><td>${esc(w.order?.ref)}<div class="muted">${esc(w.order?.title)}</div></td><td>${fmtDT(w.approved_at)}</td><td>${workPill(w.status)}</td></tr>`).join('')}</tbody></table></div>${moreBtn('recentwork',lim('recentwork'),recent.length)}`:'<div class="muted">No decisions yet.</div>'}</div>`;
+};
+
+/* ---------- amendments ---------- */
+V.amendments = async () => {
+  const rows = await must(sb.from('mii_amendments').select('*, order:mii_orders(id,ref,title,client:mii_clients(full_name))').order('done').order('created_at',{ascending:false}).limit(500));
+  const open=rows.filter(r=>!r.done), done=rows.filter(r=>r.done); const n=lim('amenddone');
+  const tr = a => `<tr class="click" data-act="order" data-id="${a.order?.id}"><td><b>${esc(a.order?.ref)}</b><div class="muted">${esc(a.order?.title)}</div></td><td>${esc(a.order?.client?.full_name)}</td><td>${esc(a.text)}</td><td>${esc(staffName(a.staff_id))}</td><td>${fmtShort(a.created_at)}</td><td>${a.done?'<span class="pill p-ok">Done</span>':'<span class="pill p-warn">To do</span>'}</td></tr>`;
+  return head('Rework','Amendments', `<button class="btn dark" data-act="amendModal">+ Add amendment</button>`) +
+  `<div class="card"><h2>To do</h2>${open.length?`<div class="tbl"><table><thead><tr><th>Order</th><th>Client</th><th>What to rework</th><th>Staff</th><th>Added</th><th></th></tr></thead><tbody>${open.map(tr).join('')}</tbody></table></div>`:emptyBox('No open amendments','Nothing needs reworking right now.')}</div>
+  <div class="card" style="margin-top:16px"><h2>Done</h2>${done.length?`<div class="tbl"><table><tbody>${done.slice(0,n).map(tr).join('')}</tbody></table></div>${moreBtn('amenddone',n,done.length)}`:'<div class="muted">None yet.</div>'}</div>`;
+};
+async function amendModal(){
+  const orders = await must(sb.from('mii_orders').select('id,ref,title,tailor_id,client:mii_clients(full_name)').eq('status','active').order('created_at',{ascending:false}));
+  if(!orders.length) return toast('There are no active orders', true);
+  const m=modal(`<h2>Add amendment</h2><p class="muted">It shows straight away on that person's dashboard, and on Telegram if they've connected.</p>
+   <div class="field"><label for="am-order">Order</label><select id="am-order">${orders.map(o=>`<option value="${o.id}" data-t="${o.tailor_id||''}">${esc(o.ref)} · ${esc(o.title)} (${esc(o.client?.full_name)})</option>`).join('')}</select></div>
+   <div class="field"><label for="am-staff">Who should rework it</label><select id="am-staff">${S.team.filter(t=>t.active&&['tailor','beader'].includes(t.role)).map(t=>`<option value="${t.id}">${esc(t.full_name)} · ${t.role}</option>`).join('')}</select></div>
+   <div class="field"><label for="am-text">What needs to be reworked</label><textarea id="am-text"></textarea></div>
+   <div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="am-save">Send to staff</button></div>`);
+  const syncStaff=()=>{ const t=m.querySelector('#am-order').selectedOptions[0].dataset.t; if(t) m.querySelector('#am-staff').value=t; };
+  m.querySelector('#am-order').onchange=syncStaff; syncStaff();
+  m.querySelector('#am-save').onclick=async e=>{ const text=m.querySelector('#am-text').value.trim(); if(!text) return toast('Describe what needs reworking',true); busy(e.target,true);
+    try{ await must(sb.from('mii_amendments').insert({order_id:m.querySelector('#am-order').value,staff_id:m.querySelector('#am-staff').value,text,created_by:S.me.id})); m.close(); toast('Amendment sent to '+staffName(m.querySelector('#am-staff').value)); refresh(); }catch(er){ fail(er); busy(e.target,false); } };
+}
+
+/* ---------- appointments ---------- */
+V.appointments = async () => {
+  const t=todayISO();
+  const [reqs, upcoming, past] = await Promise.all([
+    must(sb.from('mii_appointments').select('*').eq('status','requested').order('starts_at')),
+    must(sb.from('mii_appointments').select('*').eq('status','booked').gte('starts_at',lagosTs(t)).order('starts_at').limit(200)),
+    must(sb.from('mii_appointments').select('*').lt('starts_at',lagosTs(t)).order('starts_at',{ascending:false}).limit(lim('pastappts')+1))]);
+  const groups={}; upcoming.forEach(a=>{ const d=lagosDate(a.starts_at); (groups[d]=groups[d]||[]).push(a); });
+  const item=a=>`<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid #EFEFF9"><div><b>${fmtTime(a.starts_at)}</b> · ${esc(a.name)} ${a.source==='online'?'<span class="pill p-lil">Booked online</span>':''}<div class="muted">${esc(a.kind)}${a.phone?' · '+esc(a.phone):''}${a.notes?' · '+esc(a.notes):''}</div></div>
+    <div class="row">${a.phone?`<a class="btn sm line" target="_blank" rel="noopener" href="${waLink(a.phone,`Hi ${a.name.split(' ')[0]}, this is Mii by Biidemii confirming your ${a.kind.toLowerCase()} on ${fmtDT(a.starts_at)}.`)}">WhatsApp</a>`:''}
+    <button class="btn sm line" data-act="apptStatus" data-id="${a.id}" data-s="cancelled">Cancel</button><button class="btn sm dark" data-act="apptStatus" data-id="${a.id}" data-s="done">Done</button></div></div>`;
+  return head('Strictly by appointment','Appointments &amp; fittings', `<button class="btn dark" data-act="apptModal">+ Add appointment</button>`) +
+  `${reqs.length?`<div class="card" style="margin-bottom:16px;border-color:var(--lilac)"><h2>Online booking requests</h2>${reqs.map(a=>`<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid #EFEFF9"><div><b>${esc(a.name)}</b> · ${esc(a.phone||'')}<div class="muted">Asked for ${fmtDT(a.starts_at)}${a.notes?' · '+esc(a.notes):''}</div></div><div class="row"><button class="btn sm line" data-act="apptStatus" data-id="${a.id}" data-s="cancelled">Decline</button><button class="btn sm dark" data-act="apptStatus" data-id="${a.id}" data-s="booked">Confirm</button></div></div>`).join('')}</div>`:''}
+  <div class="two"><div class="card"><h2>Coming up</h2>${Object.keys(groups).length?Object.entries(groups).map(([d,list])=>`<div class="lbl" style="margin:14px 0 2px">${d===t?'Today':d===isoAdd(t,1)?'Tomorrow':fmtDay(d)}</div>${list.map(item).join('')}`).join(''):emptyBox('No appointments booked','Add one, or share your booking link with clients.')}</div>
+  <div class="grid"><div class="card dark"><h2>Online booking link</h2><p style="color:#D4D4F2;margin-top:0">Put this link in your Instagram bio. Clients request a consultation and you confirm it here.</p>
+  <div class="row"><input type="text" readonly value="${esc(portalUrl()+'#book')}" id="bookLink" style="flex:1;background:var(--ink-2);color:#fff;border-color:#3C3B55"><button class="btn lil sm" data-act="copy" data-target="#bookLink">Copy</button></div></div>
+  <div class="card"><h2>Past</h2>${past.length?past.slice(0,lim('pastappts')).map(a=>`<div class="row" style="justify-content:space-between;padding:6px 0"><div>${esc(a.name)}<div class="muted">${esc(a.kind)} · ${fmtDT(a.starts_at)}</div></div><span class="pill ${a.status==='done'?'p-ok':a.status==='cancelled'?'p-bad':'p-lil'}">${esc(a.status)}</span></div>`).join('')+moreBtn('pastappts',lim('pastappts'),past.length):'<div class="muted">None yet.</div>'}</div></div></div>`;
+};
+async function apptModal(){
+  const m=modal(`<h2>Add appointment</h2>
+    <div class="field"><label for="ap-name">Client name</label><input type="text" id="ap-name" placeholder="Name, or type a client code"></div>
+    <div class="row"><div class="field"><label for="ap-phone">Phone</label><input type="tel" id="ap-phone"></div><div class="field"><label for="ap-kind">Type</label><select id="ap-kind">${APPT_KINDS.map(k=>`<option>${k}</option>`).join('')}</select></div></div>
+    <div class="row"><div class="field"><label for="ap-date">Date</label><input type="date" id="ap-date" value="${todayISO()}"></div><div class="field"><label for="ap-time">Time</label><input type="time" id="ap-time" value="10:00" step="900"></div></div>
+    <div class="field"><label for="ap-notes">Notes</label><input type="text" id="ap-notes"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="ap-save">Save</button></div>`);
+  m.querySelector('#ap-name').addEventListener('change', async e=>{ const v=e.target.value.trim(); if(/^MII-C-\d+$/i.test(v)){ const c=(await must(sb.from('mii_clients').select('*').ilike('code',v).limit(1)))[0]; if(c){ e.target.value=c.full_name; m.querySelector('#ap-phone').value=c.phone||''; m.dataset.client=c.id; } } });
+  m.querySelector('#ap-save').onclick=async e=>{ const name=m.querySelector('#ap-name').value.trim(); if(!name) return toast('Add the client name',true); busy(e.target,true);
+    try{ await must(sb.from('mii_appointments').insert({name,phone:m.querySelector('#ap-phone').value.trim()||null,kind:m.querySelector('#ap-kind').value,starts_at:lagosTs(m.querySelector('#ap-date').value,m.querySelector('#ap-time').value),notes:m.querySelector('#ap-notes').value.trim()||null,client_id:m.dataset.client||null,status:'booked'})); m.close(); toast('Appointment saved'); refresh(); }catch(er){ fail(er); busy(e.target,false); } };
+}
+
+/* ---------- clients ---------- */
+V.clients = async () => {
+  const q=(S.f.clientq||'').trim(); const n=lim('clients');
+  let query=sb.from('mii_clients').select('*',{count:'exact'}).order('created_at',{ascending:false}).limit(n);
+  if(q){ const s=q.replace(/[%,()]/g,''); query=query.or(`code.ilike.%${s}%,full_name.ilike.%${s}%,phone.ilike.%${s}%`); }
+  const { data, count, error } = await query; if(error) throw error;
+  return head('Clients','Clients, measurements &amp; loyalty', `<button class="btn dark" data-act="newClient">+ New client</button>`) +
+  `<div class="filters"><input type="search" id="cl-q" placeholder="Search name, code or phone" value="${esc(q)}" aria-label="Search clients"></div>
+  <div class="card" style="padding:8px 12px">${data.length?`<div class="tbl"><table><thead><tr><th>Client</th><th>Code</th><th>Phone</th><th>Birthday</th><th>Loyalty (buy 5, 6th free)</th></tr></thead><tbody>
+  ${data.map(c=>`<tr class="click" data-act="client" data-id="${c.id}"><td><b>${esc(c.full_name)}</b></td><td>${esc(c.code)}</td><td>${esc(c.phone||'—')}</td><td>${c.birthday?fmtShort(c.birthday):'—'}</td><td>${loyalty(c.completed_count)}</td></tr>`).join('')}</tbody></table></div>${moreBtn('clients',n,count)}`:emptyBox('No clients found', q?'Try a different search.':'Register your first client.')}</div>`;
+};
+AFTER.clients = () => { let t; $('#cl-q')?.addEventListener('input',e=>{ clearTimeout(t); t=setTimeout(()=>{ S.f.clientq=e.target.value; refreshKeepFocus('#cl-q'); },300); }); };
+
+function measInputs(m={}){ const keys=[...new Set([...measFields(),...Object.keys(m||{})])]; return `<div class="meas" id="measBox">${keys.map(k=>`<div><span>${esc(k)}</span><input type="text" inputmode="decimal" data-m="${esc(k)}" value="${esc(m?.[k]??'')}" aria-label="${esc(k)}"></div>`).join('')}</div>`; }
+const readMeas = root => Object.fromEntries($$('[data-m]',root).map(i=>[i.dataset.m,i.value.trim()]).filter(([k,v])=>v!==''));
+
+async function clientModal(id){
+  const c = id ? await must(sb.from('mii_clients').select('*').eq('id',id).single()) : null;
+  const orders = id ? await must(sb.from('mii_orders').select('id,ref,title,status,created_at,stage').eq('client_id',id).order('created_at',{ascending:false})) : [];
+  const m=modal(`<div class="eyebrow">${c?esc(c.code):'New client'}</div><h2>${c?esc(c.full_name):'Register a client'}</h2>
+    ${c?`<div style="margin:8px 0">${loyalty(c.completed_count)}</div>`:''}
+    <div class="row"><div class="field"><label for="cm-name">Full name</label><input type="text" id="cm-name" value="${esc(c?.full_name||'')}"></div>
+    <div class="field"><label for="cm-phone">Phone (WhatsApp)</label><input type="tel" id="cm-phone" value="${esc(c?.phone||'')}"></div>
+    <div class="field" style="flex:0 1 170px"><label for="cm-bday">Birthday</label><input type="date" id="cm-bday" value="${c?.birthday||''}"></div></div>
+    <div class="lbl" style="margin:4px 0 8px">Measurements (inches)</div>${measInputs(c?.measurements)}
+    <div class="row" style="margin-top:8px"><input type="text" id="cm-newfield" placeholder="Add another measurement" style="flex:1"><button class="btn sm line" id="cm-addfield">Add</button></div>
+    <div class="field" style="margin-top:12px"><label for="cm-notes">Notes</label><textarea id="cm-notes" style="min-height:56px">${esc(c?.notes||'')}</textarea></div>
+    ${c?`<p class="muted">Clients can check progress at <b>${esc(portalUrl()+'#track')}</b> or on Telegram with their code <b>${esc(c.code)}</b> and the last 4 digits of their phone.</p>`:''}
+    <div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Close</button><button class="btn dark" id="cm-save">${c?'Save changes':'Save &amp; give client code'}</button></div>
+    ${orders.length?`<section><div class="lbl" style="margin-bottom:6px">Orders</div>${orders.map(o=>`<div class="row click" data-act="order" data-id="${o.id}" style="justify-content:space-between;padding:6px 0;cursor:pointer"><span><b>${esc(o.ref)}</b> · ${esc(o.title)}</span><span class="muted">${o.status==='active'?esc(o.stage):esc(o.status)} · ${fmtShort(o.created_at)}</span></div>`).join('')}</section>`:''}`, 'wide');
+  m.querySelector('#cm-addfield').onclick=()=>{ const v=m.querySelector('#cm-newfield').value.trim(); if(!v) return; m.querySelector('#measBox').insertAdjacentHTML('beforeend',`<div><span>${esc(v)}</span><input type="text" data-m="${esc(v)}" aria-label="${esc(v)}"></div>`); m.querySelector('#cm-newfield').value=''; };
+  m.querySelector('#cm-save').onclick=async e=>{
+    const name=m.querySelector('#cm-name').value.trim(); if(!name) return toast('Add her name',true); busy(e.target,true);
+    const rec={full_name:name,phone:m.querySelector('#cm-phone').value.trim()||null,birthday:m.querySelector('#cm-bday').value||null,measurements:readMeas(m),notes:m.querySelector('#cm-notes').value.trim()||null};
+    try{
+      if(c){ await must(sb.from('mii_clients').update(rec).eq('id',c.id)); toast('Client saved'); m.close(); if(S.draft?.client?.id===c.id){ S.draft.client={...S.draft.client,...rec}; } if(S.view!=='new') refresh(); else { const nc=$('#nf-client'); if(nc) nc.innerHTML=clientCard(S.draft.client); } }
+      else { const r=await must(sb.rpc('mii_register_client',{p_name:rec.full_name,p_phone:rec.phone,p_birthday:rec.birthday,p_measurements:rec.measurements,p_notes:rec.notes}));
+        m.close(); toast('Client saved with code '+r.code);
+        if(S.view==='new'){ const full=await must(sb.from('mii_clients').select('*').eq('id',r.id).single()); pickClient(full); } else refresh(); }
+    }catch(er){ fail(er); busy(e.target,false); }
+  };
+}
+
+/* ---------- invoices ---------- */
+V.invoices = async () => {
+  const f=S.f.inv||(S.f.inv='owing'); const n=lim('inv');
+  const [orders, money] = await Promise.all([
+    must(sb.from('mii_orders').select('id,ref,title,status,created_at,price,client:mii_clients(full_name,code,phone)').neq('status','cancelled').order('created_at',{ascending:false}).limit(1000)),
+    must(sb.from('mii_order_money').select('*'))]);
+  const mm=Object.fromEntries(money.map(x=>[x.id,x]));
+  let list=orders.map(o=>({...o,m:mm[o.id]||{paid:0,balance:o.price,pay_status:'Not paid'}}));
+  if(f==='owing') list=list.filter(o=>Number(o.m.balance)>0);
+  const owing=orders.reduce((a,o)=>a+Number(mm[o.id]?.balance||0),0);
+  return head('Money','Invoice tracker') +
+  `<div class="kpis"><div class="card kpi"><span>Balances to collect</span><b>${naira(owing)}</b><i>${orders.filter(o=>Number(mm[o.id]?.balance)>0).length} orders</i></div></div>
+  <div class="filters"><div class="seg"><button class="${f==='owing'?'on':''}" data-act="invf" data-f="owing">Not fully paid</button><button class="${f==='all'?'on':''}" data-act="invf" data-f="all">All</button></div></div>
+  <div class="card" style="padding:8px 12px">${list.length?`<div class="tbl"><table><thead><tr><th>Order</th><th>Client</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th></tr></thead><tbody>
+  ${list.slice(0,n).map(o=>`<tr><td><a href="#" data-act="order" data-id="${o.id}"><b>${esc(o.ref)}</b></a><div class="muted">${esc(o.title)}</div></td><td>${esc(o.client?.full_name)}<div class="muted">${esc(o.client?.code)}</div></td><td class="num">${naira(o.price)}</td><td class="num">${naira(o.m.paid)}</td><td class="num"><b>${naira(o.m.balance)}</b></td><td>${payPill(o.m.pay_status)}</td>
+  <td style="text-align:right;white-space:nowrap">${Number(o.m.balance)>0?`<button class="btn sm dark" data-act="payModal" data-id="${o.id}">Record payment</button> `:''}<button class="btn sm line" data-act="printInvoice" data-id="${o.id}">Invoice</button></td></tr>`).join('')}</tbody></table></div>${moreBtn('inv',n,list.length)}`:emptyBox('All paid up','No balances to collect.')}
+  <p class="muted">Tailors and beaders only see whether an order is Paid, Part-paid or Not paid, never the amounts.</p></div>`;
+};
+async function payModal(id){
+  const o=await must(sb.from('mii_orders').select('*, client:mii_clients(full_name)').eq('id',id).single());
+  const paid=Number((await must(sb.from('mii_order_money').select('paid').eq('id',id).single())).paid); const bal=Math.max(Number(o.price)-paid,0);
+  const m=modal(`<h2>Record payment</h2><p class="muted">${esc(o.ref)} · ${esc(o.client.full_name)} · balance ${naira(bal)}</p>
+   <div class="row"><div class="field"><label for="pm-amt">Amount received (₦)</label><input type="number" id="pm-amt" min="1" step="500" value="${bal||''}" inputmode="numeric"></div>
+   <div class="field"><label for="pm-method">Paid by</label><select id="pm-method">${PAY_METHODS.map(x=>`<option>${x}</option>`).join('')}</select></div>
+   <div class="field"><label for="pm-date">Date</label><input type="date" id="pm-date" value="${todayISO()}"></div></div>
+   <div class="field"><label for="pm-note">Note</label><input type="text" id="pm-note" placeholder="Optional"></div>
+   <div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="pm-save">Save payment</button></div>`);
+  m.querySelector('#pm-save').onclick=async e=>{ const amt=Number(m.querySelector('#pm-amt').value); if(!(amt>0)) return toast('Enter the amount',true); busy(e.target,true);
+    try{ await must(sb.from('mii_payments').insert({order_id:id,amount:amt,method:m.querySelector('#pm-method').value,paid_on:m.querySelector('#pm-date').value,note:m.querySelector('#pm-note').value.trim()||null,recorded_by:S.me.id})); m.close(); S.cache.openModal?.close?.(); toast('Payment recorded'); refresh(); }catch(er){ fail(er); busy(e.target,false); } };
+}
+async function printInvoice(id){
+  try{
+    const o=await must(sb.from('mii_orders').select('*, client:mii_clients(*)').eq('id',id).single());
+    const pays=await must(sb.from('mii_payments').select('*').eq('order_id',id).order('paid_on'));
+    const b=S.settings.business||{}; const paid=pays.reduce((a,p)=>a+Number(p.amount),0);
+    printDoc('Invoice '+o.ref, `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px">
+      <div style="display:flex;gap:14px;align-items:center"><img src="${new URL(CONFIG.LOGO,location.href)}" style="width:70px;height:70px;border-radius:50%"><div><h1 style="font-size:28px">${esc(b.name||'Mii by Biidemii')}</h1><div class="muted">${esc(b.address||'')}${b.phone?' · '+esc(b.phone):''}</div></div></div>
+      <div style="text-align:right"><h1 style="font-size:40px">Invoice</h1><div>No. <b>${esc(o.ref)}</b></div><div>Date: <b>${fmtDay(todayISO())}</b></div></div></div>
+      <div class="box" style="margin-top:22px;display:flex;justify-content:space-between;gap:20px"><div><div class="muted">BILL TO</div><b>${esc(o.client.full_name)}</b><div>Client code ${esc(o.client.code)}</div>${o.client.phone?`<div>${esc(o.client.phone)}</div>`:''}</div>
+      <div style="text-align:right"><div class="muted">OUTFIT</div><b>${esc(o.title)}</b><div>Due: ${fmtDay(o.due_date)}</div></div></div>
+      <table><thead><tr><th>Description</th><th class="r">Amount</th></tr></thead><tbody>
+      <tr><td><b>${esc(o.title)}</b><div class="muted">${esc(o.styles.join(', '))}</div>${o.materials.length?`<div class="muted">Materials: ${esc(o.materials.join(', '))}</div>`:''}${o.free_sewing?'<div><b>Loyalty reward: sewing free on this order</b></div>':''}</td><td class="r">${naira(o.price)}</td></tr>
+      ${pays.map(p=>`<tr><td>Payment received · ${fmtDay(p.paid_on)} · ${esc(p.method)}</td><td class="r">−${naira(p.amount)}</td></tr>`).join('')}
+      <tr class="tot"><td>Balance due before pick-up</td><td class="r">${naira(Math.max(Number(o.price)-paid,0))}</td></tr></tbody></table>
+      ${b.bank?`<div style="margin-top:18px"><b>Pay to:</b> ${esc(b.bank)} · ${esc(b.account_name||'')} · ${esc(b.account_number||'')}<br><span class="muted">Please use ${esc(o.ref)} as your reference.</span></div>`:''}
+      <p class="muted" style="margin-top:24px">${esc(b.invoice_note||'')}</p>`);
+  }catch(e){ fail(e); }
+}
+async function printTag(id){
+  const o=await must(sb.from('mii_orders').select('*, client:mii_clients(full_name,code)').eq('id',id).single());
+  const qr=qrDataUrl(portalUrl()+'#o='+o.ref);
+  printDoc('Fabric tag '+o.fabric_tag, `<div style="width:80mm;border:2px solid #111014;border-radius:12px;padding:14px;text-align:center">
+    <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase">Mii by Biidemii · Fabric</div>
+    <h1 style="font-size:34px;margin:6px 0">${esc(o.fabric_tag)}</h1><img src="${qr}" style="width:46mm;height:46mm">
+    <div style="font-size:16px;font-weight:800;margin-top:6px">${esc(o.client.full_name)}</div><div>${esc(o.client.code)} · ${esc(o.ref)}</div>
+    <div>${esc(o.title)}</div><div class="muted">Due ${fmtDay(o.due_date)}${o.fabric_location?' · '+esc(o.fabric_location):''}</div></div>
+    <p class="muted">Cut out and attach to the fabric bag. Scanning the code opens the order in the portal.</p>`);
+}
+
+/* ---------- payroll (owner) ---------- */
+V.payroll = async () => {
+  const m=S.f.month||(S.f.month=monthISO()); const [a,b]=monthRange(m);
+  const staff=S.team.filter(t=>['tailor','beader'].includes(t.role));
+  const [work, adj, waiting] = await Promise.all([
+    must(sb.from('mii_work').select('*, order:mii_orders(ref,title)').in('status',['approved','paid']).gte('approved_at',lagosTs(a)).lt('approved_at',lagosTs(b))),
+    must(sb.from('mii_payroll').select('*').eq('month',m)),
+    must(sb.from('mii_work').select('*, order:mii_orders(ref,title)').eq('status','approved').order('approved_at'))]);
+  const rule=S.settings.payroll||{target_pieces:10,bonus_per_extra:5000};
+  const rows=staff.map(s=>{ const w=work.filter(x=>x.staff_id===s.id); const ad=adj.find(x=>x.staff_id===s.id)||{};
+    const wages=w.reduce((q,x)=>q+Number(x.amount||0),0); const suggest=Math.max(0,w.length-Number(rule.target_pieces||0))*Number(rule.bonus_per_extra||0);
+    const bonus=ad.id?Number(ad.bonus):suggest; const ded=Number(ad.deduction||0); const unpaid=w.filter(x=>x.status==='approved').length;
+    return {s,w,ad,wages,suggest,bonus,ded,net:wages+bonus-ded,unpaid}; }).filter(r=>r.w.length||r.ad.id);
+  const months=[]; { let d=new Date(monthISO()+'-15T12:00:00Z'); for(let i=0;i<12;i++){ months.push(d.toISOString().slice(0,7)); d.setUTCMonth(d.getUTCMonth()-1); } }
+  return head('Owner','Payroll &amp; wages', `<select id="pr-month" aria-label="Month" style="width:auto">${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${monthLabel(x)}</option>`).join('')}</select>`) +
+  `<div class="card"><h2>${monthLabel(m)}</h2><p class="muted" style="margin-top:-6px">Wages for work the production manager approved this month. Bonus rule: ${Number(rule.bonus_per_extra||0)?`${naira(rule.bonus_per_extra)} for every piece above ${rule.target_pieces}`:'not set'} (change it in Settings). You can adjust any bonus.</p>
+  ${rows.length?`<div class="tbl"><table><thead><tr><th>Staff</th><th class="num">Pieces</th><th class="num">Wages</th><th>Bonus (₦)</th><th>Deduction (₦)</th><th class="num">Net pay</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${esc(r.s.full_name)}</b><div class="muted">${esc(r.s.role)}</div></td><td class="num">${r.w.length}</td><td class="num">${naira(r.wages)}</td>
+  <td style="min-width:110px"><input type="number" min="0" step="500" value="${r.bonus}" data-bonus="${r.s.id}" aria-label="Bonus" style="min-height:34px">${r.suggest?`<div class="muted">Rule: ${naira(r.suggest)}</div>`:''}</td>
+  <td style="min-width:110px"><input type="number" min="0" step="500" value="${r.ded}" data-ded="${r.s.id}" aria-label="Deduction" style="min-height:34px"></td>
+  <td class="num"><b>${naira(r.net)}</b></td><td>${r.ad.paid&&!r.unpaid?'<span class="pill p-ok">Paid</span>':r.unpaid?`<span class="pill p-warn">${r.unpaid} unpaid</span>`:'<span class="pill p-lil">Bonus unpaid</span>'}</td>
+  <td style="text-align:right;white-space:nowrap"><button class="btn sm line" data-act="payslip" data-id="${r.s.id}">Payslip</button> ${r.ad.paid&&!r.unpaid?'':`<button class="btn sm dark" data-act="payMonth" data-id="${r.s.id}">Pay ${naira(r.net)}</button>`}</td></tr>`).join('')}</tbody></table></div>`:emptyBox('No approved work this month','Wages appear here once the production manager approves finished work.')}</div>
+  <div class="card" style="margin-top:16px"><h2>Wages waiting to be paid</h2>${waiting.length?`<div class="tbl"><table><thead><tr><th>Staff</th><th>Order</th><th>Work</th><th>Approved</th><th class="num">Wage</th><th></th></tr></thead><tbody>
+  ${waiting.map(w=>`<tr><td><b>${esc(staffName(w.staff_id))}</b></td><td>${esc(w.order?.ref)}<div class="muted">${esc(w.order?.title)}</div></td><td>${esc(w.task)}</td><td>${fmtShort(w.approved_at)}</td><td class="num">${naira(w.amount)}</td><td style="text-align:right"><button class="btn sm dark" data-act="payWage" data-id="${w.id}">Mark paid</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="muted">Nothing waiting. Everyone is paid.</div>'}</div>`;
+};
+AFTER.payroll = () => {
+  $('#pr-month')?.addEventListener('change',e=>{ S.f.month=e.target.value; refresh(); });
+  $$('[data-bonus],[data-ded]').forEach(i=>i.addEventListener('change', async e=>{
+    const sid=e.target.dataset.bonus||e.target.dataset.ded; const bonus=Number($(`[data-bonus="${sid}"]`).value)||0, deduction=Number($(`[data-ded="${sid}"]`).value)||0;
+    try{ await must(sb.from('mii_payroll').upsert({staff_id:sid,month:S.f.month,bonus,deduction},{onConflict:'staff_id,month'})); toast('Saved'); refresh(); }catch(er){ fail(er); }
+  }));
+};
+async function payMonth(sid, btn){
+  const m=S.f.month; const [a,b]=monthRange(m);
+  if(!await ask('Pay '+staffName(sid)+'?', `This marks all of ${staffName(sid)}'s approved work for ${monthLabel(m)} as paid, including the bonus. ${staffBy(sid)?.tg_chat_id?'They will get a Telegram message.':''}`, 'Mark as paid')) return;
+  busy(btn,true);
+  try{
+    const bonus=Number($(`[data-bonus="${sid}"]`)?.value)||0, deduction=Number($(`[data-ded="${sid}"]`)?.value)||0;
+    await must(sb.from('mii_work').update({status:'paid',paid_at:new Date().toISOString()}).eq('staff_id',sid).eq('status','approved').gte('approved_at',lagosTs(a)).lt('approved_at',lagosTs(b)));
+    await must(sb.from('mii_payroll').upsert({staff_id:sid,month:m,bonus,deduction,paid:true,paid_at:new Date().toISOString()},{onConflict:'staff_id,month'}));
+    toast('Marked as paid'); refresh();
+  }catch(e){ fail(e); busy(btn,false); }
+}
+async function payslip(sid){
+  const m=S.f.month; const [a,b]=monthRange(m); const s=staffBy(sid);
+  const w=await must(sb.from('mii_work').select('*, order:mii_orders(ref,title)').eq('staff_id',sid).in('status',['approved','paid']).gte('approved_at',lagosTs(a)).lt('approved_at',lagosTs(b)).order('approved_at'));
+  const ad=(await must(sb.from('mii_payroll').select('*').eq('staff_id',sid).eq('month',m)))[0]||{bonus:Number($(`[data-bonus="${sid}"]`)?.value)||0,deduction:Number($(`[data-ded="${sid}"]`)?.value)||0};
+  const wages=w.reduce((q,x)=>q+Number(x.amount||0),0); const b2=S.settings.business||{};
+  printDoc('Payslip '+s.full_name, `<div style="display:flex;justify-content:space-between"><div><h1 style="font-size:28px">${esc(b2.name||'Mii by Biidemii')}</h1><div class="muted">${esc(b2.address||'')}</div></div><div style="text-align:right"><h1 style="font-size:34px">Payslip</h1><div>${monthLabel(m)}</div></div></div>
+  <div class="box" style="margin-top:18px"><b>${esc(s.full_name)}</b> · ${esc(s.role)}</div>
+  <table><thead><tr><th>Work</th><th>Order</th><th>Approved</th><th class="r">Wage</th></tr></thead><tbody>${w.map(x=>`<tr><td>${esc(x.task)}</td><td>${esc(x.order?.ref)} · ${esc(x.order?.title)}</td><td>${fmtShort(x.approved_at)}</td><td class="r">${naira(x.amount)}</td></tr>`).join('')}
+  <tr><td colspan="3"><b>Wages (${w.length} pieces)</b></td><td class="r"><b>${naira(wages)}</b></td></tr><tr><td colspan="3">Bonus</td><td class="r">${naira(ad.bonus)}</td></tr><tr><td colspan="3">Deductions</td><td class="r">−${naira(ad.deduction)}</td></tr>
+  <tr class="tot"><td colspan="3">Net pay</td><td class="r">${naira(wages+Number(ad.bonus)-Number(ad.deduction))}</td></tr></tbody></table>`);
+}
+
+/* ---------- bookkeeping (owner) ---------- */
+V.books = async () => {
+  const m=S.f.bmonth||(S.f.bmonth=monthISO()); const [a,b]=monthRange(m);
+  const [pays, exps, wagesPaid, adj, sold] = await Promise.all([
+    must(sb.from('mii_payments').select('*, order:mii_orders(ref,title)').gte('paid_on',a).lt('paid_on',b).order('paid_on',{ascending:false})),
+    must(sb.from('mii_expenses').select('*').gte('spent_on',a).lt('spent_on',b).order('spent_on',{ascending:false})),
+    must(sb.from('mii_work').select('amount').eq('status','paid').gte('paid_at',lagosTs(a)).lt('paid_at',lagosTs(b))),
+    must(sb.from('mii_payroll').select('bonus,deduction').eq('month',m).eq('paid',true)),
+    must(sb.from('mii_preloved').select('sold_price').eq('status','sold').gte('sold_on',a).lt('sold_on',b))]);
+  const income=pays.reduce((q,p)=>q+Number(p.amount),0)+sold.reduce((q,p)=>q+Number(p.sold_price||0),0);
+  const spend=exps.reduce((q,e)=>q+Number(e.amount),0);
+  const wages=wagesPaid.reduce((q,w)=>q+Number(w.amount||0),0)+adj.reduce((q,x)=>q+Number(x.bonus)-Number(x.deduction),0);
+  const profit=income-spend-wages;
+  const cats={}; exps.forEach(e=>cats[e.category]=(cats[e.category]||0)+Number(e.amount)); const maxc=Math.max(1,...Object.values(cats));
+  const months=[]; { let d=new Date(monthISO()+'-15T12:00:00Z'); for(let i=0;i<12;i++){ months.push(d.toISOString().slice(0,7)); d.setUTCMonth(d.getUTCMonth()-1); } }
+  const n=lim('exps');
+  S.cache.books={m,pays,exps,income,spend,wages,profit,cats,soldTotal:sold.reduce((q,p)=>q+Number(p.sold_price||0),0)};
+  return head('Owner','Bookkeeping', `<select id="bk-month" aria-label="Month" style="width:auto">${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${monthLabel(x)}</option>`).join('')}</select><button class="btn line" data-act="printReport">Monthly report</button><button class="btn dark" data-act="expModal">+ Log expense</button>`) +
+  `<div class="kpis"><div class="card kpi"><span>Money in</span><b>${naira(income)}</b><i>${pays.length} client payments${sold.length?` + ${sold.length} Pre-Loved sales`:''}</i></div>
+  <div class="card kpi"><span>Expenses</span><b>${naira(spend)}</b><i>${exps.length} entries</i></div><div class="card kpi"><span>Wages paid</span><b>${naira(wages)}</b><i>Including bonuses</i></div>
+  <div class="card kpi ${profit<0?'alert':''}"><span>Profit</span><b>${naira(profit)}</b><i>${monthLabel(m)}</i></div></div>
+  <div class="two"><div class="card"><h2>Expenses</h2>${exps.length?`<div class="tbl"><table><tbody>${exps.slice(0,n).map(e=>`<tr><td>${fmtShort(e.spent_on)}</td><td><b>${esc(e.category)}</b><div class="muted">${esc(e.description||'')}</div></td><td class="num">${naira(e.amount)}</td><td style="text-align:right;white-space:nowrap">${e.receipt_path?`<button class="btn sm line" data-act="receipt" data-path="${esc(e.receipt_path)}">Receipt</button> `:''}<button class="btn sm ghost" data-act="delExp" data-id="${e.id}" aria-label="Delete expense">Delete</button></td></tr>`).join('')}</tbody></table></div>${moreBtn('exps',n,exps.length)}`:emptyBox('No expenses logged','Snap a receipt and log it with “Log expense”.')}</div>
+  <div class="grid"><div class="card"><h2>Where the money went</h2>${Object.keys(cats).length?Object.entries(cats).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between;font-size:13px"><b>${esc(k)}</b><span>${naira(v)}</span></div><div class="bar"><i style="width:${Math.round(v/maxc*100)}%"></i></div></div>`).join(''):'<div class="muted">No expenses yet.</div>'}</div>
+  <div class="card"><h2>Money in</h2>${pays.length?pays.slice(0,8).map(p=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${fmtShort(p.paid_on)} · ${esc(p.order?.ref)} <span class="muted">${esc(p.method)}</span></span><b>${naira(p.amount)}</b></div>`).join('')+(pays.length>8?`<div class="muted">and ${pays.length-8} more in the monthly report</div>`:''):'<div class="muted">No payments yet.</div>'}</div></div></div>`;
+};
+AFTER.books = () => $('#bk-month')?.addEventListener('change',e=>{ S.f.bmonth=e.target.value; refresh(); });
+function expModal(){
+  const m=modal(`<h2>Log expense</h2>
+   <div class="row"><div class="field"><label for="ex-date">Date</label><input type="date" id="ex-date" value="${todayISO()}"></div><div class="field"><label for="ex-amt">Amount (₦)</label><input type="number" id="ex-amt" min="1" step="100" inputmode="numeric"></div></div>
+   <div class="field"><label for="ex-cat">Category</label><select id="ex-cat">${EXPENSE_CATS.map(c=>`<option>${c}</option>`).join('')}</select></div>
+   <div class="field"><label for="ex-desc">What was it for?</label><input type="text" id="ex-desc"></div>
+   <div class="field"><label for="ex-rec">Receipt photo (optional)</label><input type="file" id="ex-rec" accept="image/*" capture="environment"></div>
+   <div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="ex-save">Save expense</button></div>`);
+  m.querySelector('#ex-save').onclick=async e=>{ const amt=Number(m.querySelector('#ex-amt').value); if(!(amt>0)) return toast('Enter the amount',true); busy(e.target,true);
+    try{ const f=m.querySelector('#ex-rec').files[0]; const path=f?await upload(f,'receipts'):null;
+      await must(sb.from('mii_expenses').insert({spent_on:m.querySelector('#ex-date').value,amount:amt,category:m.querySelector('#ex-cat').value,description:m.querySelector('#ex-desc').value.trim()||null,receipt_path:path,recorded_by:S.me.id}));
+      m.close(); toast('Expense saved'); refresh(); }catch(er){ fail(er); busy(e.target,false); } };
+}
+function printReport(){
+  const r=S.cache.books; if(!r) return; const b=S.settings.business||{};
+  printDoc('Monthly report '+r.m, `<h1 style="font-size:30px">${esc(b.name||'Mii by Biidemii')} · ${monthLabel(r.m)}</h1><p class="muted">Monthly sales &amp; spending report</p>
+  <table><tbody><tr><td>Money in (client payments)</td><td class="r">${naira(r.income-r.soldTotal)}</td></tr><tr><td>Pre-Loved sales</td><td class="r">${naira(r.soldTotal)}</td></tr><tr><td>Expenses</td><td class="r">−${naira(r.spend)}</td></tr><tr><td>Wages paid (incl. bonuses)</td><td class="r">−${naira(r.wages)}</td></tr><tr class="tot"><td>Profit</td><td class="r">${naira(r.profit)}</td></tr></tbody></table>
+  <h2 style="margin-top:22px">Expenses by category</h2><table><tbody>${Object.entries(r.cats).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${naira(v)}</td></tr>`).join('')||'<tr><td>None</td><td></td></tr>'}</tbody></table>
+  <h2 style="margin-top:22px">Client payments</h2><table><thead><tr><th>Date</th><th>Order</th><th>Method</th><th class="r">Amount</th></tr></thead><tbody>${r.pays.map(p=>`<tr><td>${fmtShort(p.paid_on)}</td><td>${esc(p.order?.ref)} · ${esc(p.order?.title)}</td><td>${esc(p.method)}</td><td class="r">${naira(p.amount)}</td></tr>`).join('')}</tbody></table>`);
+}
+
+/* ---------- pre-loved ---------- */
+V.preloved = async () => {
+  const items=await must(sb.from('mii_preloved').select('*').order('status').order('created_at',{ascending:false}));
+  return head('Shop','Pre-Loved by Mii', `<button class="btn dark" data-act="plModal">+ Add item</button>`) +
+  (items.length?`<div class="gallery lib">${items.map(i=>`<div class="card" style="padding:10px">${photo(i.photo_path,'',i.name).replace('<img','<img style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;cursor:zoom-in"')}
+   <div style="margin-top:8px"><b>${esc(i.name)}</b><div class="muted">${i.size?'Size '+esc(i.size)+' · ':''}${naira(i.price)}</div>
+   <div class="row" style="margin-top:8px;justify-content:space-between">${i.status==='sold'?`<span class="pill p-ok">Sold ${naira(i.sold_price)}</span><button class="btn sm ghost" data-act="plAvail" data-id="${i.id}">Undo</button>`:`<span class="pill p-lil">Available</span><button class="btn sm dark" data-act="plSell" data-id="${i.id}" data-price="${i.price}">Sold</button>`}</div></div></div>`).join('')}</div>`:`<div class="card">${emptyBox('No Pre-Loved items yet','Add a piece with a photo, size and price.')}</div>`);
+};
+function plModal(){
+  const m=modal(`<h2>Add Pre-Loved item</h2><div class="field"><label for="pl-name">Item</label><input type="text" id="pl-name" placeholder="e.g. Lilac corset gown"></div>
+   <div class="row"><div class="field"><label for="pl-size">Size</label><input type="text" id="pl-size"></div><div class="field"><label for="pl-price">Price (₦)</label><input type="number" id="pl-price" min="0" step="500"></div></div>
+   <div class="field"><label for="pl-photo">Photo</label><input type="file" id="pl-photo" accept="image/*"></div><div class="field"><label for="pl-notes">Notes</label><input type="text" id="pl-notes"></div>
+   <div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="pl-save">Save</button></div>`);
+  m.querySelector('#pl-save').onclick=async e=>{ const name=m.querySelector('#pl-name').value.trim(); if(!name) return toast('Name the item',true); busy(e.target,true);
+    try{ const f=m.querySelector('#pl-photo').files[0]; const p=f?await upload(f,'preloved'):null;
+      await must(sb.from('mii_preloved').insert({name,size:m.querySelector('#pl-size').value.trim()||null,price:Number(m.querySelector('#pl-price').value)||0,photo_path:p,notes:m.querySelector('#pl-notes').value.trim()||null})); m.close(); toast('Item added'); refresh(); }catch(er){ fail(er); busy(e.target,false); } };
+}
+
+/* ---------- style library ---------- */
+V.library = async () => {
+  const kind=S.f.libkind||''; const q=(S.f.libq||'').toLowerCase(); const n=lim('lib')*2;
+  let query=sb.from('mii_order_photos').select('*, order:mii_orders(id,ref,title,styles)').order('created_at',{ascending:false}).limit(400);
+  if(kind) query=query.eq('kind',kind);
+  let list=await must(query); if(q) list=list.filter(p=>[p.order?.title,...(p.order?.styles||[])].join(' ').toLowerCase().includes(q));
+  return head('Inspiration','Style library') + `<div class="filters"><input type="search" id="lib-q" placeholder="Search style, e.g. trumpet" value="${esc(S.f.libq||'')}" aria-label="Search styles">
+  <div class="seg">${[['','All'],['inspiration','Inspiration'],['progress','Progress'],['finished','Finished']].map(([k,l])=>`<button class="${kind===k?'on':''}" data-act="libkind" data-k="${k}">${l}</button>`).join('')}</div></div>
+  ${list.length?`<div class="gallery lib">${list.slice(0,n).map(p=>`<figure>${photo(p.path,'',p.order?.title)}<figcaption><a href="#" data-act="order" data-id="${p.order?.id}"><b>${esc(p.order?.title)}</b></a> · ${esc(p.kind)}<br>${esc((p.order?.styles||[]).slice(0,3).join(', '))}</figcaption></figure>`).join('')}</div>${moreBtn('lib',n,list.length)}`:`<div class="card">${emptyBox('No photos yet','Photos added to orders show up here.')}</div>`}`;
+};
+AFTER.library = () => { let t; $('#lib-q')?.addEventListener('input',e=>{ clearTimeout(t); t=setTimeout(()=>{ S.f.libq=e.target.value; refreshKeepFocus('#lib-q'); },300); }); };
+
+/* ---------- team & telegram (owner) ---------- */
+V.team = async () => {
+  await loadTeam();
+  return head('Owner','Team &amp; Telegram', `<button class="btn dark" data-act="staffModal">+ Add team member</button>`) +
+  `<div class="card" style="padding:8px 12px"><div class="tbl"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th class="num">Wage per piece</th><th>Telegram</th><th>Status</th></tr></thead><tbody>
+  ${S.team.map(t=>`<tr class="click" data-act="staffModal" data-id="${t.id}"><td><b>${esc(t.full_name)}</b></td><td>${esc(t.username)}</td><td style="text-transform:capitalize">${esc(t.role)}</td><td class="num">${['tailor','beader'].includes(t.role)?naira(t.default_rate):'—'}</td><td>${t.tg_chat_id?'<span class="pill p-ok">Connected</span>':'<span class="pill p-lil">Not connected</span>'}</td><td>${t.active?'<span class="pill p-ok">Active</span>':'<span class="pill p-bad">Removed</span>'}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="two" style="margin-top:16px"><div class="card soft"><h2>How Telegram works</h2><p style="margin-top:0">Telegram is optional. Anyone who wants instant alerts taps <b>Connect Telegram</b> at the bottom of their menu, then taps <b>Start</b> in Telegram. Everyone else just uses the portal.</p><p>Click a team member to choose which alerts they get.</p></div>
+  <div class="card dark"><h2>Clients can ask the bot</h2><p style="color:#D4D4F2;margin-top:0">Clients message <b>@${esc(CONFIG.BOT_USERNAME)}</b> with their code and the last 4 digits of their phone, for example <code>/status MII-C-0231 4412</code>, and get their outfit's stage, due date and balance.</p>
+  <div class="row"><input type="text" readonly id="botLink" value="https://t.me/${esc(CONFIG.BOT_USERNAME)}" style="flex:1;background:var(--ink-2);color:#fff;border-color:#3C3B55"><button class="btn lil sm" data-act="copy" data-target="#botLink">Copy</button></div></div></div>`;
+};
+function staffModal(id){
+  const t=id?staffBy(id):null; const role=t?.role||'tailor';
+  const kinds=r=>Object.entries(NOTIF).filter(([k,[l,roles]])=>roles.includes(r));
+  const m=modal(`<h2>${t?esc(t.full_name):'Add team member'}</h2>${t?`<p class="muted">Username: <b>${esc(t.username)}</b></p>`:'<p class="muted">They sign in with the username and password you set here.</p>'}
+    <div class="row"><div class="field"><label for="st-name">Full name</label><input type="text" id="st-name" value="${esc(t?.full_name||'')}"></div>
+    ${t?'':`<div class="field"><label for="st-user">Username</label><input type="text" id="st-user" autocapitalize="none" placeholder="e.g. blessing"></div>`}</div>
+    <div class="row"><div class="field"><label for="st-role">Role</label><select id="st-role" ${t?.role==='owner'?'disabled':''}>${['tailor','beader','manager'].concat(t?.role==='owner'?['owner']:[]).map(r=>`<option value="${r}" ${r===role?'selected':''}>${r==='manager'?'Production manager':r[0].toUpperCase()+r.slice(1)}</option>`).join('')}</select></div>
+    <div class="field"><label for="st-rate">Wage per finished piece (₦)</label><input type="number" id="st-rate" min="0" step="500" value="${Number(t?.default_rate||0)}"></div></div>
+    ${t?'':`<div class="field"><label for="st-pass">Password (at least 8 characters)</label><input type="text" id="st-pass" autocomplete="new-password"><span class="hint">Write it down and give it to them.</span></div>`}
+    ${t?`<div class="lbl" style="margin:8px 0">Telegram alerts ${t.tg_chat_id?'<span class="pill p-ok">Connected</span>':'<span class="pill p-lil">Not connected yet</span>'}</div>
+    <div class="chips" id="st-kinds">${kinds(t.role).map(([k,[l]])=>`<span class="chip ${t.muted?.includes(k)?'':'on'}" data-act="kindChip" data-k="${k}" tabindex="0">${l}</span>`).join('')}</div>
+    <div class="row" style="margin-top:14px;align-items:flex-end"><div class="field" style="margin:0"><label for="st-newpass">New password (if they forgot it)</label><input type="text" id="st-newpass" autocomplete="new-password" placeholder="At least 8 characters"></div><button class="btn line" id="st-reset" type="button">Reset password</button></div>
+    <div class="toggle ${t.active?'on':''}" data-act="stActive" id="st-active" style="margin-top:14px" ${t.role==='owner'?'hidden':''}><span class="sw"></span><b>Active</b><span class="hint">Turn off when someone leaves. They can no longer sign in.</span></div>`:''}
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="st-save">${t?'Save':'Create account'}</button></div>`);
+  m.querySelector('#st-reset')?.addEventListener('click', async e=>{
+    const pw=m.querySelector('#st-newpass').value; if(pw.length<8) return toast('Password must be at least 8 characters',true);
+    busy(e.target,true,'Resetting…');
+    try{ await adminCall({admin:'reset_password',user_id:t.id,password:pw}); toast('Password reset. Give '+t.full_name.split(' ')[0]+' the new one.'); m.querySelector('#st-newpass').value=''; }catch(er){ fail(er); }
+    busy(e.target,false);
+  });
+  m.querySelector('#st-save').onclick=async e=>{
+    const name=m.querySelector('#st-name').value.trim(); if(!name) return toast('Add their name',true);
+    busy(e.target,true);
+    try{
+      if(t){
+        const muted=$$('#st-kinds .chip',m).filter(c=>!c.classList.contains('on')).map(c=>c.dataset.k);
+        const upd={full_name:name,default_rate:Number(m.querySelector('#st-rate').value)||0,muted};
+        if(t.role!=='owner'){ upd.role=m.querySelector('#st-role').value; }
+        await must(sb.from('mii_profiles').update(upd).eq('id',t.id));
+        const act=m.querySelector('#st-active')?.classList.contains('on');
+        if(t.role!=='owner' && act!==t.active) await adminCall({admin:'set_active',user_id:t.id,active:act});
+      } else {
+        const user=m.querySelector('#st-user').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g,''); const pass=m.querySelector('#st-pass').value;
+        if(!user) throw new Error('Choose a username (letters and numbers)'); if(pass.length<8) throw new Error('Password must be at least 8 characters');
+        await adminCall({admin:'create_staff',full_name:name,username:user,password:pass,role:m.querySelector('#st-role').value,default_rate:Number(m.querySelector('#st-rate').value)||0});
+      }
+      m.close(); toast(t?'Saved':'Account created'); await loadTeam(); refresh();
+    }catch(er){ fail(er); busy(e.target,false); }
+  };
+}
+
+/* ---------- settings (owner) ---------- */
+V.settings = async () => {
+  await loadSettings(); const b=S.settings.business||{}; const p=S.settings.payroll||{};
+  const hol=await must(sb.from('mii_holidays').select('*').gte('day',todayISO()).order('day'));
+  return head('Owner','Settings') + `<div class="two"><div class="grid">
+   <div class="card"><h2>Business details</h2><p class="muted" style="margin-top:-6px">Used on client invoices and payslips.</p>
+    ${[['name','Business name'],['address','Address'],['phone','Phone'],['bank','Bank'],['account_name','Account name'],['account_number','Account number']].map(([k,l])=>`<div class="field"><label for="bs-${k}">${l}</label><input type="text" id="bs-${k}" value="${esc(b[k]||'')}"></div>`).join('')}
+    <div class="field"><label for="bs-invoice_note">Note at the bottom of invoices</label><textarea id="bs-invoice_note" style="min-height:56px">${esc(b.invoice_note||'')}</textarea></div>
+    <button class="btn dark" data-act="saveBiz">Save business details</button></div>
+   <div class="card"><h2>Bonus rule</h2><p class="muted" style="margin-top:-6px">Suggested bonus in Payroll. You can always change it per person.</p>
+    <div class="row"><div class="field"><label for="br-target">Monthly target (pieces)</label><input type="number" id="br-target" min="0" value="${Number(p.target_pieces||0)}"></div><div class="field"><label for="br-per">Bonus per extra piece (₦)</label><input type="number" id="br-per" min="0" step="500" value="${Number(p.bonus_per_extra||0)}"></div></div>
+    <button class="btn dark" data-act="saveRule">Save bonus rule</button></div></div>
+   <div class="grid"><div class="card dark"><h2>Backup</h2><p style="color:#D4D4F2;margin-top:-6px">Download a copy of everything (clients, orders, payments, staff, expenses). Do it once a week and keep the file somewhere safe, like Google Drive.</p><button class="btn lil" data-act="backup">Download backup</button></div>
+   <div class="card"><h2>Measurements</h2><p class="muted" style="margin-top:-6px">The fields shown when registering clients. One per line.</p>
+    <textarea id="ms-list" style="min-height:220px">${esc(measFields().join('\n'))}</textarea><button class="btn dark" data-act="saveMeas" style="margin-top:10px">Save measurements</button></div>
+   <div class="card"><h2>Public holidays</h2><p class="muted" style="margin-top:-6px">Skipped when the due date is set. Add Easter, Eid and Mawlid once announced.</p>
+    ${hol.map(h=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${fmtDay(h.day)} · ${esc(h.name)}</span><button class="btn sm ghost" data-act="delHol" data-d="${h.day}">Remove</button></div>`).join('')}
+    <div class="row" style="margin-top:10px;align-items:flex-end"><div class="field" style="margin:0"><label for="hl-day">Date</label><input type="date" id="hl-day"></div><div class="field" style="margin:0"><label for="hl-name">Holiday</label><input type="text" id="hl-name"></div><button class="btn dark" data-act="addHol">Add</button></div></div></div></div>`;
+};
+
+/* ---------- staff: my work ---------- */
+V.jobs = async () => {
+  const [jobs, amends, work] = await Promise.all([
+    must(sb.from('mii_my_jobs').select('*').order('priority',{ascending:false}).order('due_date')),
+    must(sb.from('mii_amendments').select('*').eq('staff_id',S.me.id).eq('done',false)),
+    must(sb.from('mii_work').select('*').eq('staff_id',S.me.id).order('submitted_at',{ascending:false}))]);
+  const first=S.me.full_name.split(' ')[0];
+  return head('My work', `Hi ${esc(first)}, you have ${jobs.length} outfit${jobs.length===1?'':'s'}`) +
+  (jobs.length?`<div class="jobs">${jobs.map(o=>{ const am=amends.filter(a=>a.order_id===o.id); const w=work.find(x=>x.order_id===o.id);
+    const myTask = o.tailor_id===S.me.id && o.beader_id===S.me.id ? 'Sewing & beading' : o.tailor_id===S.me.id ? 'Sewing' : 'Beading';
+    const sent = w && ['submitted','approved','paid'].includes(w.status);
+    return `<article class="job">${photo(o.fabric_photo,'pic','Fabric')}
+    <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+      <div class="row" style="gap:6px"><h3>${esc(o.ref)}</h3>${o.priority?'<span class="pill p-prio">Priority</span>':''}<span class="pill ${o.pay_status==='Paid'?'p-ok':o.pay_status==='Part-paid'?'p-warn':'p-bad'}">Invoice: ${esc(o.pay_status)}</span></div>
+      <div style="font-weight:800;font-size:15px">${esc(o.title)}</div>
+      <div class="muted">${esc(o.client_name)} · ${esc(o.client_code)}</div>
+      <div class="row" style="gap:6px">${stagePill(o.stage)} ${duePill(o.due_date).replace('<div class="muted">',' <span class="muted">').replace('</div>','</span>')} ${eventNote(o.event_date)}</div>
+      <div class="small"><b>Style:</b> ${esc(o.styles.join(', ')||'—')}</div><div class="small"><b>Materials:</b> ${esc(o.materials.join(', ')||'—')}</div>
+      <div class="small"><b>Fabric:</b> ${esc(o.fabric_notes||'—')} <span class="muted">(${esc(o.fabric_tag||'')}${o.fabric_location?' · '+esc(o.fabric_location):''})</span></div>
+      <div class="row" style="margin-top:6px">${sent?workPill(w.status):`<button class="btn sm dark" data-act="submitWork" data-id="${o.id}" data-task="${myTask}">${myTask} done, send for approval</button>`}
+        ${w?.status==='rework'?`<span class="pill p-bad">Sent back${w.review_note?': '+esc(w.review_note):''}</span>`:''}
+        <label class="btn sm line">+ Progress photo<input type="file" accept="image/*" capture="environment" hidden data-progress="${o.id}"></label>
+        <button class="btn sm ghost" data-act="jobPhotos" data-id="${o.id}">Style photos</button></div>
+    </div>
+    <div class="side2"><div class="lbl" style="margin-bottom:6px">Amendments for you</div>
+      ${am.length?`<div class="amend">${am.map(a=>`<div class="it"><span>${esc(a.text)}</span><button class="btn sm line" data-act="amendDone" data-id="${a.id}">Done</button></div>`).join('')}</div>`:'<div class="amend none">No rework on this outfit.</div>'}
+      <div class="lbl" style="margin:12px 0 6px">Measurements</div>${measGrid(o.measurements)}</div></article>`; }).join('')}</div>`:`<div class="card">${emptyBox('No outfits assigned to you','When the production manager assigns you an outfit, it shows up here.')}</div>`);
+};
+AFTER.jobs = () => $$('[data-progress]').forEach(i=>i.addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return; toast('Uploading…');
+  try{ const p=await upload(f,'progress'); await must(sb.from('mii_order_photos').insert({order_id:e.target.dataset.progress,path:p,kind:'progress',uploaded_by:S.me.id})); toast('Progress photo added'); }catch(er){ fail(er); }
+}));
+async function jobPhotos(id){
+  const ph=await must(sb.from('mii_order_photos').select('*').eq('order_id',id).order('created_at',{ascending:false}));
+  modal(`<h2>Photos</h2>${ph.length?`<div class="gallery">${ph.map(p=>`<figure>${photo(p.path,'',p.kind)}<figcaption>${esc(p.kind)} · ${fmtShort(p.created_at)}</figcaption></figure>`).join('')}</div>`:'<p class="muted">No photos yet.</p>'}`,'wide');
+}
+function submitWork(id, task){
+  const m=modal(`<h2>${esc(task)} done?</h2><p class="muted">This sends your work to the production manager to check and approve. Once approved, it goes to Biidemii for your wage.</p>
+   <div class="field"><label for="sw-note">Note for the manager (optional)</label><input type="text" id="sw-note"></div>
+   <div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="sw-go">Send for approval</button></div>`);
+  m.querySelector('#sw-go').onclick=async e=>{ busy(e.target,true);
+    try{ await must(sb.from('mii_work').insert({order_id:id,staff_id:S.me.id,task,note:m.querySelector('#sw-note').value.trim()||null,status:'submitted'})); m.close(); toast('Sent to the production manager'); refresh(); }catch(er){ fail(er); busy(e.target,false); } };
+}
+V.mywages = async () => {
+  const w=await must(sb.from('mii_work').select('*, order:mii_orders(ref,title)').eq('staff_id',S.me.id).order('submitted_at',{ascending:false}).limit(lim('mywages')+1));
+  const [a,b]=monthRange(monthISO()); const thisMonth=w.filter(x=>x.approved_at && x.approved_at>=lagosTs(a) && x.approved_at<lagosTs(b) && ['approved','paid'].includes(x.status));
+  return head('My wages','My work &amp; wages') + `<div class="kpis"><div class="card kpi"><span>Approved this month</span><b>${thisMonth.length}</b><i>pieces</i></div><div class="card kpi"><span>Earned this month</span><b>${naira(thisMonth.reduce((q,x)=>q+Number(x.amount||0),0))}</b><i>Before bonus</i></div><div class="card kpi"><span>Waiting to be paid</span><b>${naira(w.filter(x=>x.status==='approved').reduce((q,x)=>q+Number(x.amount||0),0))}</b><i>Approved, not yet paid</i></div></div>
+  <div class="card" style="padding:8px 12px">${w.length?`<div class="tbl"><table><thead><tr><th>Order</th><th>Work</th><th>Sent</th><th class="num">Wage</th><th>Status</th></tr></thead><tbody>${w.slice(0,lim('mywages')).map(x=>`<tr><td><b>${esc(x.order?.ref)}</b><div class="muted">${esc(x.order?.title)}</div></td><td>${esc(x.task)}</td><td>${fmtShort(x.submitted_at)}</td><td class="num">${naira(x.amount)}</td><td>${workPill(x.status)}</td></tr>`).join('')}</tbody></table></div>${moreBtn('mywages',lim('mywages'),w.length)}`:emptyBox('Nothing yet','Your finished work and wages will show here.')}</div>`;
+};
+V.register = async () => head('Clients','Register a new client') + `<div class="two"><div class="card">
+  <div class="row"><div class="field"><label for="rg-name">Full name</label><input type="text" id="rg-name"></div><div class="field"><label for="rg-phone">Phone (WhatsApp)</label><input type="tel" id="rg-phone"></div></div>
+  <div class="field"><label for="rg-bday">Birthday (optional)</label><input type="date" id="rg-bday"></div>
+  <div class="lbl" style="margin:4px 0 8px">Measurements (inches)</div>${measInputs({})}
+  <button class="btn dark" data-act="regSave" style="margin-top:14px;min-height:46px;width:100%">Save &amp; give client code</button></div>
+  <div class="card dark" id="regOut"><h2>Her client code</h2><p style="color:#D4D4F2">Save the client to get her code. Her measurements stay on the system for good. Next time she just gives her code.</p></div></div>`;
+
+/* ===================================================================== ACTIONS */
+const ACT = {
+  menu(){ $('#side').classList.toggle('open'); $('.scrim').classList.toggle('open'); },
+  logout,
+  go(el,e){ e.preventDefault(); if(S.cache.openModal){ S.cache.openModal.close?.(); } $$('.modal-bg').forEach(x=>x.remove()); go(el.dataset.view); },
+  more(el){ S.limit[el.dataset.key]=lim(el.dataset.key)+25; refresh(); },
+  order(el,e){ e.preventDefault(); $$('.modal-bg').forEach(x=>x.remove()); openOrder(el.dataset.id); },
+  client(el,e){ e.preventDefault(); e.stopPropagation(); clientModal(el.dataset.id); },
+  newClient(){ clientModal(null); },
+  pickClient(el){ const c=(S.cache.found||[]).find(x=>x.id===el.dataset.id); if(c){ pickClient(c); $('#nf-results').innerHTML=''; } },
+  zoom(el,e){ if(!el.src) return; e.stopPropagation(); modal(`<img class="zoom" src="${el.src}" alt="${esc(el.alt)}">`,'wide'); },
+  copy(el){ const i=$(el.dataset.target); const v=i.value; (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Copied')).catch(()=>{ i.select(); toast('Selected. Copy it now'); }); },
+  ofprio(){ S.f.orders.prio=!S.f.orders.prio; refresh(); },
+  ofmode(el){ S.f.orders.mode=el.dataset.m; refresh(); },
+  invf(el){ S.f.inv=el.dataset.f; refresh(); },
+  libkind(el){ S.f.libkind=el.dataset.k; refresh(); },
+  resetDraft(){ newDraft(); refresh(); },
+  chip(el){ const a=S.draft[el.dataset.list], v=el.dataset.v, i=a.indexOf(v); i<0?a.push(v):a.splice(i,1); el.classList.toggle('on'); el.setAttribute('aria-checked',el.classList.contains('on')); },
+  addChip(el){ const list=el.dataset.list; const inp=$('#nf-add'+list); const v=inp.value.trim(); if(!v) return; if(!S.draft[list].includes(v)) S.draft[list].push(v); $('#nf-'+list).insertAdjacentHTML('beforeend',`<span class="chip on" data-act="chip" data-list="${list}" data-v="${esc(v)}" tabindex="0">${esc(v)}</span>`); inp.value=''; },
+  prio(el){ S.draft.priority=!S.draft.priority; el.classList.toggle('on'); el.setAttribute('aria-checked',S.draft.priority); },
+  free(el){ S.draft.free=!S.draft.free; el.classList.toggle('on'); },
+  autoDue(el,e){ e.preventDefault(); S.draft.due=addWorkingDays(todayISO(),15); S.draft.autoDue=true; $('#nf-due').value=S.draft.due; $('#nf-duenote').textContent='Set automatically to 15 working days from today (weekends and public holidays skipped). You can change it.'; },
+  saveOrder(el){ saveOrder(el); },
+  ochip(el){ el.classList.toggle('on'); },
+  odprio(el){ el.classList.toggle('on'); },
+  async saveDetails(el){ const m=el.closest('.modal'); busy(el,true);
+    const pick=id=>$$('#'+id+' .chip.on',m).map(c=>c.dataset.v);
+    try{ await must(sb.from('mii_orders').update({stage:$('#od-stage',m).value,tailor_id:$('#od-tailor',m).value||null,beader_id:$('#od-beader',m).value||null,due_date:$('#od-due',m).value,event_date:$('#od-event',m).value||null,price:Number($('#od-price',m).value)||0,fabric_location:$('#od-loc',m).value.trim()||null,fabric_notes:$('#od-fnotes',m).value.trim()||null,priority:$('#od-prio',m).classList.contains('on'),styles:pick('od-styles'),materials:pick('od-materials')}).eq('id',el.dataset.id));
+      toast('Order updated'); busy(el,false); refresh(); }catch(e){ fail(e); busy(el,false); } },
+  async addAmend(el){ const m=el.closest('.modal'); const text=$('#od-atext',m).value.trim(); if(!text) return toast('Describe the rework',true); busy(el,true);
+    try{ await must(sb.from('mii_amendments').insert({order_id:el.dataset.id,staff_id:$('#od-astaff',m).value,text,created_by:S.me.id})); toast('Amendment sent to '+staffName($('#od-astaff',m).value)); m.parentElement.remove(); openOrder(el.dataset.id); paintMenu(); }catch(e){ fail(e); busy(el,false); } },
+  async collect(el){ if(!await ask('Mark as collected?','The client has picked up her outfit. This also adds a loyalty stamp.','Mark collected')) return;
+    try{ await must(sb.from('mii_orders').update({status:'collected',stage:'Ready for pick-up'}).eq('id',el.dataset.id)); $$('.modal-bg').forEach(x=>x.remove()); toast('Collected. Loyalty stamp added'); refresh(); }catch(e){ fail(e); } },
+  async reopen(el){ try{ await must(sb.from('mii_orders').update({status:'active'}).eq('id',el.dataset.id)); $$('.modal-bg').forEach(x=>x.remove()); toast('Order reopened'); refresh(); }catch(e){ fail(e); } },
+  async cancelOrder(el){ if(!await ask('Cancel this order?','It will be removed from the production board. Payments stay on record.','Cancel order',true)) return;
+    try{ await must(sb.from('mii_orders').update({status:'cancelled'}).eq('id',el.dataset.id)); $$('.modal-bg').forEach(x=>x.remove()); toast('Order cancelled'); refresh(); }catch(e){ fail(e); } },
+  payModal(el){ payModal(el.dataset.id); },
+  printInvoice(el){ printInvoice(el.dataset.id); },
+  printTag(el){ printTag(el.dataset.id); },
+  async approve(el){ busy(el,true); const w=$(`[data-wage="${el.dataset.id}"]`); const upd={status:'approved',approved_by:S.me.id,approved_at:new Date().toISOString()}; if(w) upd.amount=Number(w.value)||0;
+    try{ await must(sb.from('mii_work').update(upd).eq('id',el.dataset.id).eq('status','submitted')); toast('Approved. Sent to Biidemii for wage payment'); refresh(); }catch(e){ fail(e); busy(el,false); } },
+  rework(el){ const m=modal(`<h2>Send back for rework</h2><div class="field"><label for="rw-note">What needs fixing?</label><textarea id="rw-note"></textarea></div><div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="rw-go">Send back</button></div>`);
+    m.querySelector('#rw-go').onclick=async e=>{ busy(e.target,true); try{ await must(sb.from('mii_work').update({status:'rework',review_note:m.querySelector('#rw-note').value.trim()||null,approved_by:S.me.id,approved_at:new Date().toISOString()}).eq('id',el.dataset.id)); m.close(); toast('Sent back'); refresh(); }catch(er){ fail(er); busy(e.target,false); } }; },
+  amendModal(){ amendModal(); },
+  apptModal(){ apptModal(); },
+  async apptStatus(el){ try{ await must(sb.from('mii_appointments').update({status:el.dataset.s}).eq('id',el.dataset.id)); toast(el.dataset.s==='booked'?'Booking confirmed':el.dataset.s==='done'?'Marked as done':'Cancelled'); refresh(); }catch(e){ fail(e); } },
+  async payWage(el){ busy(el,true); try{ await must(sb.from('mii_work').update({status:'paid',paid_at:new Date().toISOString()}).eq('id',el.dataset.id)); toast('Wage marked as paid'); refresh(); }catch(e){ fail(e); busy(el,false); } },
+  payMonth(el){ payMonth(el.dataset.id, el); },
+  payslip(el){ payslip(el.dataset.id); },
+  expModal, printReport,
+  async receipt(el){ const { data } = await sb.storage.from('mii-photos').createSignedUrl(el.dataset.path, 600); if(data) modal(`<img class="zoom" src="${data.signedUrl}" alt="Receipt">`,'wide'); },
+  async delExp(el){ if(!await ask('Delete this expense?','This cannot be undone.','Delete',true)) return; try{ await must(sb.from('mii_expenses').delete().eq('id',el.dataset.id)); toast('Deleted'); refresh(); }catch(e){ fail(e); } },
+  plModal,
+  plSell(el){ const m=modal(`<h2>Mark as sold</h2><div class="row"><div class="field"><label for="ps-price">Sold for (₦)</label><input type="number" id="ps-price" value="${el.dataset.price}"></div><div class="field"><label for="ps-date">Date</label><input type="date" id="ps-date" value="${todayISO()}"></div></div><div class="row" style="justify-content:flex-end"><button class="btn line" data-close>Cancel</button><button class="btn dark" id="ps-go">Save</button></div>`);
+    m.querySelector('#ps-go').onclick=async()=>{ try{ await must(sb.from('mii_preloved').update({status:'sold',sold_price:Number(m.querySelector('#ps-price').value)||0,sold_on:m.querySelector('#ps-date').value}).eq('id',el.dataset.id)); m.close(); toast('Marked as sold'); refresh(); }catch(e){ fail(e); } }; },
+  async plAvail(el){ try{ await must(sb.from('mii_preloved').update({status:'available',sold_price:null,sold_on:null}).eq('id',el.dataset.id)); refresh(); }catch(e){ fail(e); } },
+  staffModal(el){ staffModal(el.dataset.id); },
+  kindChip(el){ el.classList.toggle('on'); },
+  stActive(el){ el.classList.toggle('on'); },
+  async backup(el){ busy(el,true,'Preparing…');
+    try{ const T=['mii_profiles','mii_clients','mii_orders','mii_order_photos','mii_amendments','mii_work','mii_payments','mii_expenses','mii_payroll','mii_appointments','mii_preloved','mii_holidays','mii_settings'];
+      const out={exported_at:new Date().toISOString(),business:'Mii by Biidemii'};
+      for(const t of T){ let all=[],from=0; for(;;){ const r=await must(sb.from(t).select('*').range(from,from+999)); all=all.concat(r); if(r.length<1000) break; from+=1000; } out[t]=all.map(x=>{ if(t==='mii_profiles'){ const {tg_link_code,...rest}=x; return rest; } return x; }); }
+      const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`mii-backup-${todayISO()}.json`; document.body.appendChild(a); a.click(); a.remove();
+      toast('Backup downloaded'); }catch(e){ fail(e); } busy(el,false); },
+  async saveBiz(el){ const v={}; ['name','address','phone','bank','account_name','account_number','invoice_note'].forEach(k=>v[k]=$('#bs-'+k).value.trim()); busy(el,true);
+    try{ await must(sb.from('mii_settings').upsert({key:'business',value:v})); S.settings.business=v; toast('Saved'); }catch(e){ fail(e); } busy(el,false); },
+  async saveRule(el){ const v={target_pieces:Number($('#br-target').value)||0,bonus_per_extra:Number($('#br-per').value)||0}; busy(el,true);
+    try{ await must(sb.from('mii_settings').upsert({key:'payroll',value:v})); S.settings.payroll=v; toast('Saved'); }catch(e){ fail(e); } busy(el,false); },
+  async saveMeas(el){ const v=$('#ms-list').value.split('\n').map(x=>x.trim()).filter(Boolean); busy(el,true);
+    try{ await must(sb.from('mii_settings').upsert({key:'measurements',value:v})); S.settings.measurements=v; toast('Saved'); }catch(e){ fail(e); } busy(el,false); },
+  async addHol(){ const d=$('#hl-day').value, n=$('#hl-name').value.trim(); if(!d||!n) return toast('Add the date and name',true);
+    try{ await must(sb.from('mii_holidays').upsert({day:d,name:n})); S.holidays.add(d); toast('Holiday added'); refresh(); }catch(e){ fail(e); } },
+  async delHol(el){ try{ await must(sb.from('mii_holidays').delete().eq('day',el.dataset.d)); S.holidays.delete(el.dataset.d); refresh(); }catch(e){ fail(e); } },
+  submitWork(el){ submitWork(el.dataset.id, el.dataset.task); },
+  jobPhotos(el){ jobPhotos(el.dataset.id); },
+  async amendDone(el){ busy(el,true); try{ await must(sb.from('mii_amendments').update({done:true,done_at:new Date().toISOString()}).eq('id',el.dataset.id)); toast('Rework marked as done'); refresh(); }catch(e){ fail(e); busy(el,false); } },
+  async regSave(el){ const name=$('#rg-name').value.trim(); if(!name) return toast('Add her name',true); busy(el,true);
+    try{ const r=await must(sb.rpc('mii_register_client',{p_name:name,p_phone:$('#rg-phone').value.trim()||null,p_birthday:$('#rg-bday').value||null,p_measurements:readMeas($('#main')),p_notes:null}));
+      $('#regOut').innerHTML=`<h2>Her client code</h2><div style="font-size:36px;font-weight:800;letter-spacing:1px;color:var(--lilac);margin:8px 0">${esc(r.code)}</div><p style="color:#D4D4F2">${esc(r.full_name)}'s measurements are saved. Give her this code. Next time she just gives the code.</p><button class="btn lil" data-act="go" data-view="register">Register another client</button>`;
+      toast('Client saved with code '+r.code); busy(el,false); el.disabled=true; }catch(e){ fail(e); busy(el,false); } },
+  async tgOn(){ try{ const code=await must(sb.rpc('mii_tg_link_code')); const link=`https://t.me/${CONFIG.BOT_USERNAME}?start=${code}`;
+      modal(`<h2>Connect Telegram</h2><ol style="padding-left:18px;line-height:1.8"><li>Make sure the Telegram app is on your phone.</li><li>Tap the button below. Telegram opens the Mii Atelier bot.</li><li>Tap <b>Start</b>. You'll get a message saying you're connected.</li></ol>
+      <a class="btn dark" href="${link}" target="_blank" rel="noopener" style="width:100%;min-height:48px">Open Telegram</a><p class="muted" style="margin-top:12px">Come back here afterwards. You can turn updates off any time.</p>`);
+      const poll=setInterval(async()=>{ const p=await sb.from('mii_profiles').select('tg_chat_id').eq('id',S.me.id).single(); if(p.data?.tg_chat_id){ clearInterval(poll); S.me.tg_chat_id=p.data.tg_chat_id; $$('.modal-bg').forEach(x=>x.remove()); toast('Telegram connected'); shell(); go(S.view); } },3000);
+      setTimeout(()=>clearInterval(poll),180000);
+    }catch(e){ fail(e); } },
+  async tgOff(){ if(!await ask('Turn off Telegram updates?','You will stop getting alerts on Telegram. You can reconnect any time.','Turn off')) return;
+    try{ await must(sb.rpc('mii_tg_disconnect')); S.me.tg_chat_id=null; shell(); go(S.view); toast('Telegram updates turned off'); }catch(e){ fail(e); } }
+};
+document.addEventListener('click', e => {
+  const el=e.target.closest('[data-act]'); if(!el) return;
+  const fn=ACT[el.dataset.act]; if(!fn) return;
+  if(el.tagName==='A' && el.getAttribute('href')==='#') e.preventDefault();
+  fn(el,e);
+});
+document.addEventListener('keydown', e => { if((e.key==='Enter'||e.key===' ') && e.target.matches('.chip[data-act],.toggle[data-act]')){ e.preventDefault(); e.target.click(); } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible' && S.me && S.view && !$('.modal-bg') && !['new','register'].includes(S.view)) refresh(); });
+
+/* ===================================================================== PUBLIC PAGES */
+function publicPage(inner){ $('#root').innerHTML=`<div class="gate"><div class="box" style="width:min(480px,100%)"><img class="logo" src="${CONFIG.LOGO}" alt="Mii by Biidemii logo">${inner}</div></div>`; }
+function renderTrack(){
+  publicPage(`<div><div class="eyebrow">Mii by Biidemii</div><h1>Check your outfit</h1></div>
+   <form id="tkForm" class="grid" style="gap:0"><div class="field"><label for="tk-code">Your client code</label><input type="text" id="tk-code" placeholder="MII-C-0000" autocapitalize="characters" required></div>
+   <div class="field"><label for="tk-last">Last 4 digits of your phone number</label><input type="tel" id="tk-last" maxlength="4" inputmode="numeric" pattern="\\d{4}" required></div>
+   <button class="btn dark" type="submit" style="min-height:48px">Check progress</button></form><div id="tkOut"></div>`);
+  $('#tkForm').onsubmit=async e=>{ e.preventDefault(); const out=$('#tkOut'); out.innerHTML='<div class="loading"><div class="spin"></div></div>';
+    const { data, error } = await sb.rpc('mii_track',{p_code:$('#tk-code').value.trim(),p_last4:$('#tk-last').value.trim()});
+    if(error||!data){ out.innerHTML='<p class="err">We couldn\'t find that. Check your client code and the last 4 digits of your phone number.</p>'; return; }
+    out.innerHTML=`<h2 style="font-size:28px;margin-top:8px">Hi ${esc(data.name)}</h2>${data.orders.length?data.orders.map(o=>{const si=STAGES.indexOf(o.stage);return `<div class="card" style="margin-top:10px"><b style="font-size:16px">${esc(o.title)}</b><div class="muted">${esc(o.ref)}</div>
+      <div class="progress" aria-hidden="true">${STAGES.map((s,i)=>`<i class="${i<si?'on':i===si?'now':''}"></i>`).join('')}</div><div>Now: <b>${esc(o.stage)}</b></div><div class="muted">Due ${fmtDay(o.due_date)}${o.event_date?' · Event '+fmtDay(o.event_date):''}</div>
+      <div style="margin-top:6px">${payPill(o.pay_status)} ${Number(o.balance)>0?'Balance '+naira(o.balance):''}</div></div>`}).join(''):'<p>You have no outfit in progress right now.</p>'}
+      <div class="lbl" style="margin:14px 0 6px">Loyalty · buy 5, the 6th sewing is free</div>${loyalty(data.stamps)}`; };
+}
+function renderBook(){
+  const slots=[]; for(let h=9;h<=17;h++){ slots.push(`${String(h).padStart(2,'0')}:00`); if(h<17) slots.push(`${String(h).padStart(2,'0')}:30`); }
+  publicPage(`<div><div class="eyebrow">Mii by Biidemii · Games Village, Abuja</div><h1>Book a consultation</h1><p class="muted" style="text-align:center">Strictly by appointment. Send a request and we'll confirm your time.</p></div>
+   <form id="bkForm" class="grid" style="gap:0"><div class="field"><label for="bk-name">Your name</label><input type="text" id="bk-name" required maxlength="80"></div>
+   <div class="field"><label for="bk-phone">Phone (WhatsApp)</label><input type="tel" id="bk-phone" required maxlength="30"></div>
+   <div class="row"><div class="field"><label for="bk-date">Preferred date</label><input type="date" id="bk-date" min="${isoAdd(todayISO(),1)}" required></div><div class="field"><label for="bk-time">Time</label><select id="bk-time">${slots.map(s=>`<option>${s}</option>`).join('')}</select></div></div>
+   <div class="field"><label for="bk-note">What would you like made? (optional)</label><textarea id="bk-note" maxlength="500"></textarea></div>
+   <div class="err" id="bkErr"></div><button class="btn dark" type="submit" style="min-height:48px">Request appointment</button></form>`);
+  $('#bkForm').onsubmit=async e=>{ e.preventDefault(); const b=e.submitter; busy(b,true,'Sending…');
+    const { error } = await sb.rpc('mii_book',{p_name:$('#bk-name').value,p_phone:$('#bk-phone').value,p_when:lagosTs($('#bk-date').value,$('#bk-time').value),p_note:$('#bk-note').value});
+    if(error){ busy(b,false); $('#bkErr').textContent=error.message.replace(/^.*?: /,''); return; }
+    $('#bkForm').outerHTML=`<div class="card soft" style="text-align:center"><h2>Request sent</h2><p>Thank you. We'll message you on WhatsApp to confirm your appointment.</p></div>`; };
+}
+
+/* ===================================================================== BOOT */
+async function boot(){
+  if(CONFIG.SUPABASE_URL.includes('YOUR-PROJECT')){ $('#root').innerHTML='<div class="gate"><div class="box"><h1>Almost there</h1><p>Open index.html and fill in the settings at the top (Supabase URL, key and bot name).</p></div></div>'; return; }
+  const h=location.hash;
+  if(h.startsWith('#track')) return renderTrack();
+  if(h.startsWith('#book')) return renderBook();
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) return renderLogin();
+  try{
+    const me = (await must(sb.from('mii_profiles').select('*').eq('id',session.user.id).limit(1)))[0];
+    if(!me || !me.active){ await sb.auth.signOut(); return renderLogin(me?'This account has been switched off. Speak to Biidemii.':'Your account is not set up yet. Ask Biidemii to add you.'); }
+    S.me=me; await Promise.all([loadTeam(), loadSettings()]);
+  }catch(e){ return renderLogin(friendly(e.message)); }
+  shell();
+  const deep=h.match(/#o=(MII-\d+)/i);
+  await go(isAdmin()?'overview':'jobs');
+  if(deep && isAdmin()){ const o=(await sb.from('mii_orders').select('id').eq('ref',deep[1].toUpperCase()).limit(1)).data?.[0]; if(o) openOrder(o.id); history.replaceState(null,'',location.pathname); }
+}
+window.addEventListener('hashchange',()=>{ if(location.hash.startsWith('#track')) renderTrack(); else if(location.hash.startsWith('#book')) renderBook(); });
+sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT' && S.me){ S.me=null; renderLogin(); } });
+boot();
+</script>
+</body>
+</html>
